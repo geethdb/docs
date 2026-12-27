@@ -105,7 +105,7 @@ without the key makes to a file.
 - **While the server runs, programs of the same user can read everything,** also with a password, because they can look
   into its memory or replace the program. Encryption protects the files, not a computer that somebody else controls. If
   others use the computer, or if you do not trust every program on it, let the server run as
-  [a user of its own](service.md).
+  [another user](service.md).
 - Names, sizes and times of the files can be seen. So can the address of the server and, without a password,
   the token of its owner in the file `SERVER`, which only works on the computer itself.
 - How far the database was is written down every second. A copy from the last second or two goes unnoticed. So does

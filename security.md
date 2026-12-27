@@ -22,7 +22,7 @@ Otherwise open an issue that only says that you have found something, without an
 | Somebody who can write to the database folder, but not to that of the keys | change, swap or shorten files unnoticed, or put back an older copy, up to a second or two before the end |
 | Somebody with the folder of the keys as well | open the database, if the key has a password that they cannot guess. If they can write to both, put back an older copy unnoticed, if there is a witness from before |
 | A database that has a witness | see or change anything there but its own numbers |
-| A program of another user, if the server runs as a user of its own | read its memory, its files or its keys |
+| A program of another user, if the server runs as [another user](service.md) | read its memory, its files or its keys |
 | A server that is not or no longer a member | join, listen or vote |
 
 It does **not** protect against:
@@ -48,7 +48,7 @@ It does **not** protect against:
 | Files | AES-256-GCM with a key for each file, from HKDF-SHA256 with the main key, a random salt and the name | `libs/seal/src/file.rs`, `key.rs` |
 | The key | kept outside of the folder, on Windows with DPAPI. With a password: PBKDF2-HMAC-SHA512, 1,000,000 rounds | `libs/seal/src/ring.rs`, `password.rs` |
 | Older copies | numbers that only grow, kept with the keys. Other members, the backups and a [witness](witness.md) notice it as well | `libs/seal/src/mark.rs`, `cli/src/watch.rs`, `connect/server/src/witness.rs`, `libs/raft` |
-| A user of its own | on Windows a scheduled task as `LOCAL SERVICE`, and folders that only it and administrators can open | `cli/src/service.rs` |
+| Another user for the server | on Windows a scheduled task as `LOCAL SERVICE`, and folders that only it and administrators can open | `cli/src/service.rs` |
 | Files of others | parsers of its own for JSON and CSV. A folder with files cannot lead to files elsewhere | `libs/query/src/exchange`, `cli/src/files.rs` |
 | The journal | encrypted lines, each bound to the one before it, and the end kept with the keys | `connect/server/src/journal.rs` |
 
@@ -75,7 +75,7 @@ These places are worth attacking first, because they were written for geethdb or
 8. **PowerShell** encrypts the keys with DPAPI and reads the password on Windows, because geethdb has no `unsafe` code.
    The secrets go through pipes, not through the command line.
 9. **`geethdb service install`** runs as an administrator, and nobody has tried it on a real computer yet. Can another
-   user of the computer change what it copies or starts?
+   user of the computer change what it copies or starts? The user `LOCAL SERVICE` also has some services of Windows.
 
 ## What was tried already
 

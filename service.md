@@ -1,4 +1,4 @@
-# A user of its own for the server
+# Another user for the server
 
 While the server runs, every program of the same user can look into its memory, also if the key has a
 [password](encryption.md#a-password-for-the-key). If the server runs as another user, your own programs
@@ -41,8 +41,11 @@ Your programs now need the token of a [user](users.md). In the window of the adm
 geethdb --data C:\ProgramData\geethdb\data users add ada write
 ```
 
-All commands that work on the database itself, such as `backups to`, need this window and `--data`, too. Backups go to
-a folder where `LOCAL SERVICE` can write.
+All commands that work on the database itself, such as `backups to`, need this window and `--data`, too.
+
+- **Backups** go on in the same folder, and the server has to be able to write there now. `service install` shows the
+  line that allows it. After a minute, `backups` shows whether it works.
+- **A [witness](witness.md)** goes on as well, and tells the copy and the old database apart.
 
 | Command | |
 |---|---|
@@ -93,4 +96,5 @@ Then `sudo systemctl enable --now geethdb` starts it, now and with the computer.
 - In these folders, the key lies next to the database, protected by the rights of the folder. Somebody who takes out the
   drive can read both, unless the whole drive is encrypted, for example with BitLocker or LUKS.
 - `service install` does not work for members of [replica sets](replicas.md) yet.
-- `LOCAL SERVICE` is also the user of a few services of Windows itself. They could read the database, too.
+- **On Windows, the server does not have this user for itself.** `LOCAL SERVICE` is also the user of a few services of
+  Windows. They could read the database, too, but your own programs cannot.

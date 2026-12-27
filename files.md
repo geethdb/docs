@@ -91,7 +91,8 @@ If a spreadsheet shows strange letters, tell it that the file is in UTF-8 when y
 - Changes that are made while an export runs may be in it or not. For one single moment of the whole database, stop the
   programs that write, or restore a [backup](backups.md) and export that.
 - Caches, users, devices and measurements are not exported, only your collections.
-- One record can have about 48 MB in the file. CSV can have 1000 different fields if there are no columns.
+- One record can have 60 MB in the file, or 128 MB if no server runs. That only matters for records of many megabytes
+  that are full of control characters. CSV can have 1000 different fields if there are no columns.
 - Importing a folder is for admins, because it makes tables and indexes. Its files can be imported one by one by others.
 - The [journal](users.md) says who has imported something and into which collection, with one line for about every
   megabyte of the file, and never what was in it.

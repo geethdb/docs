@@ -33,7 +33,7 @@ and comes with geeth navigator, an app in the browser to look at your data and w
 |---|---|
 | [Encryption and keys](encryption.md) | the encrypted database, its key, a password, and older copies |
 | [A witness on another computer](witness.md) | noticing an older copy even if somebody controls the whole computer |
-| [A user of its own for the server](service.md) | keeping other programs on the computer away from the database |
+| [Another user for the server](service.md) | keeping other programs on the computer away from the database |
 | [Backups](backups.md) | every change saved by itself, and going back to any moment |
 | [Testing a drive](drive-test.md) | whether your drive keeps what it has saved when the power fails |
 
