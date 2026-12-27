@@ -20,8 +20,8 @@ drive or finds an old one has nothing but noise.
 | `geethdb key forget` | keep it no more. It is shown a last time |
 
 After `key forget`, the variable `GEETHDB_KEY` has to have the key, or name a file with it, for example on a USB
-stick. Then the database only opens while the stick is there. The variable `GEETHDB_KEYS` names another folder
-for the keys.
+stick. Then the database only opens while the stick is there. The option `--keys FOLDER` in front of a command, or the
+variable `GEETHDB_KEYS`, names another folder for the keys.
 
 ## A password for the key
 
@@ -63,8 +63,9 @@ From then on, the database counts as it is now. If it was not you, restore a [ba
 write to the folder. To go back to an earlier moment on purpose, [restoring a backup](backups.md#undo-a-mistake) is the
 better way, because it needs no `trust`.
 
-Two others notice it, too, even if somebody has also changed what is next to the key:
+Three others notice it, too, even if somebody has also changed what is next to the key:
 
+- **[A witness](witness.md),** a geethdb server on another computer that remembers how far the database was.
 - **[Backups](backups.md)** that have changes which the database does not have. `geethdb backups` then shows a warning.
 - **[Replicas](replicas.md).** The primary knows what each member has confirmed. `geethdb members` then says that
   it has lost data.
@@ -103,11 +104,11 @@ without the key makes to a file.
 
 - **While the server runs, programs of the same user can read everything,** also with a password, because they can look
   into its memory or replace the program. Encryption protects the files, not a computer that somebody else controls. If
-  others use the computer, or if you do not trust every program on it, let the server run as a user of its own that
-  does nothing else, and let only that one open the folders of the database and of the keys.
+  others use the computer, or if you do not trust every program on it, let the server run as
+  [a user of its own](service.md).
 - Names, sizes and times of the files can be seen. So can the address of the server and, without a password,
   the token of its owner in the file `SERVER`, which only works on the computer itself.
-- How far the database was is written down every ten seconds. A copy from the last few seconds goes unnoticed. So does
-  any older copy if somebody can also change the folder of the keys, and there are neither backups nor replicas.
+- How far the database was is written down every second. A copy from the last second or two goes unnoticed. So does
+  any older copy if somebody can also change the folder of the keys, and there is no witness, no backup and no replica.
   Databases that are not encrypted are not checked.
 - What geethdb has in memory is not encrypted, and Windows can write memory to the drive when it runs out of it.

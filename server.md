@@ -277,14 +277,21 @@ as bytes and as text to test with.
 | `devices` | `what`: `add` or `remove`; `name` | `kind`: `done`, `name`; for a new one also `link`, the invitation |
 | `backups` | `what`: `to`, `folder`, and if you like `keep_seconds`, `key` or `unencrypted`; or `what`: `off` | for all servers: `kind`: `done`, and the `key`. Only on the computer of the server |
 | `load` | `collection` with `shard_parts`, `note` and `indexes`, or `collection` with `records`, a list of `{key: [...], doc: {...}}` | `added`, `same` and `other`: how many records were new, there already, or there with other content; `example`, a key of the last kind |
+| `export` | | `collections`, those that you may read, each as `load` takes it, and with `kind` and `records` |
+| `export` | `collection`, `format` (`json` or `csv`), `after`, `columns` for CSV if there is no table | `text`, `records`, and `next` if there are more: send it as `after` |
+| `export` | `collection`, `what`: `fields`, `after` | `fields`, the names that these records have, `records` and `next` |
+| `import` | `collection`, `format`, `data` (a piece of the file as bytes), `end` (whether it is the last one), `state` from the answer before, `key` (a list of fields), `replace` | `used`: how many bytes of it are done, the next piece begins there; `state`; `added`, `same`, `replaced` and `other`; `example`, a key of the last kind; `failed` if something is wrong with the file |
+| `witness` | `id`, `numbers`, `older` | what it knew before: `numbers`, `older`; `user`, and `witness`, the id of its own database |
+| `witness` | `what`: `list`, or `invite` or `forget` with `name` | `databases`; `link`; `kind`: `done` |
 | `ping` | | `kind`: `done` |
 
 A member of a replica set that is not the primary passes requests on, except for `ping`, queries with `here` and
 commands about the member itself.
 
 `members`, `cluster`, `users`, `devices`, `backups` and `load` are only for admins, `apm` and `apps` for those who may
-read everything, and `measure` for those who may write something. In `command`, others can use `query`, `put`, `get`,
-`del`, `list`, `collections`, `create` and `drop`.
+read everything, and `measure` for those who may write something. `witness` with `what` is for admins, and without it
+for all users but the owner. `export` and `import` look at the rights for the collection. In `command`, others can use
+`query`, `put`, `get`, `del`, `list`, `collections`, `create` and `drop`.
 
 `edit` changes one record only if it still looks like `old`, so two people cannot undo each other's work by
 accident. Without `old`, it adds a record. Without `new` and `new_text`, it deletes one. `new_text` is a record

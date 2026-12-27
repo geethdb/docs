@@ -71,6 +71,14 @@ db.users.find({balance: {$gt: 5}})
 Outside of the shell, put a query in quotes: `geethdb query "SELECT * FROM users"`. In PowerShell and bash, a `$` inside
 of double quotes disappears, so use the shell for queries with operators such as `$gt`.
 
+Data that you have already can come from a JSON or CSV file:
+
+```
+geethdb import people.csv --key mail
+```
+
+[Import and export](files.md) tells more.
+
 ## Open geeth navigator
 
 ```
@@ -91,6 +99,9 @@ Use a folder on another drive. From then on, the server saves every change withi
 moment. The backups have a key of their own, which you should write down, too. See [Backups](backups.md).
 
 Before you rely on a drive, find out whether it keeps its word: [Testing a drive](drive-test.md).
+
+Until geethdb has proven itself, keep a copy that does not need it, too: `geethdb export E:\plain`. These files are
+not encrypted.
 
 ## Go on
 

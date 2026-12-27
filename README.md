@@ -16,6 +16,7 @@ and comes with geeth navigator, an app in the browser to look at your data and w
 | [Queries](queries.md) | SQL and document queries on the same data |
 | [Jobs](jobs.md) | map and reduce over whole tables, and page ranking |
 | [Search](search.md) | finding texts by their words, by vectors, or by both |
+| [Import and export](files.md) | JSON and CSV files, for other programs and from them |
 | [Answers from your texts](answers.md) | letting an AI answer questions, with sources |
 
 ## Let others use it
@@ -31,6 +32,8 @@ and comes with geeth navigator, an app in the browser to look at your data and w
 | Guide | What it is about |
 |---|---|
 | [Encryption and keys](encryption.md) | the encrypted database, its key, a password, and older copies |
+| [A witness on another computer](witness.md) | noticing an older copy even if somebody controls the whole computer |
+| [A user of its own for the server](service.md) | keeping other programs on the computer away from the database |
 | [Backups](backups.md) | every change saved by itself, and going back to any moment |
 | [Testing a drive](drive-test.md) | whether your drive keeps what it has saved when the power fails |
 
@@ -51,4 +54,5 @@ and comes with geeth navigator, an app in the browser to look at your data and w
 geethdb is young. It is tested in a simulator that stops it at every step, by killing real programs, and by comparing
 its answers with those of SQLite. It has not been through a real power cut, replicas and clusters have not run on
 several real computers yet, and no expert from outside has checked its security. **Do not keep the only copy of anything
-important in it.** Each guide ends with the limits of its part.
+important in it.** [`geethdb export`](files.md) writes one that you can read without geethdb. Each guide ends with the
+limits of its part.

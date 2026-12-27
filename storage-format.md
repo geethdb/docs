@@ -395,7 +395,7 @@ These files in the folder of an encrypted database are different:
 | File | |
 |---|---|
 | `LOCK`, `SERVER`, `SERVER.known`, `SERVER.crt`, `SERVER-pages.crt` | not encrypted. `SERVER` has the address and the token that programs on the same computer read, or the word `password` in place of the token |
-| `SERVER.key`, `SERVER-pages.key`, `BACKUPS` | encrypted as a whole. One that is not encrypted is refused |
+| `SERVER.key`, `SERVER-pages.key`, `BACKUPS`, `WITNESS` | encrypted as a whole. One that is not encrypted is refused |
 | `JOURNAL`, `JOURNAL.1` to `JOURNAL.7` | encrypted line by line, see below |
 
 A line of the **journal** begins with `line` (4 bytes) and the length of the rest (4). Then come its number (8), the
@@ -419,14 +419,19 @@ hexadecimal. The password gives the key for the note. A **note** is something sm
 `geethnot` (8), a salt (32), the encrypted bytes and the tag (16). Its key comes from HKDF-SHA256 with the salt and the
 name of the note, and is used once.
 
-Two more files are in the same folder. Neither gets smaller numbers later on, except with `geethdb trust`:
+More files are in the same folder. No number in them gets smaller later on, except with `geethdb trust`:
 
 | File | |
 |---|---|
 | `<salt>.mark` | a note with one line for each number: `database-ID 1`, `shard-N` with the latest action, and for members `term` and `confirmed`. Or `replaced 1`, once the database has another key |
+| `PROTECTED-BY-FOLDER` | keys in this folder are stored as they are, because only one user can open it. `geethdb service` makes it |
 | `place-<hash>.mark` | the salt of the database that belongs to a folder. The hash is that of its path |
 
-They only have what is certain to be on the drive, so a power cut never looks like an older copy.
+A database with a [witness](witness.md) also has the line `witness 1`, so that a file `WITNESS` that was removed is
+missed. That file has the lines `id`, `name` and `link`, or only `off`. The witness itself keeps the numbers in the
+collection `_witness.databases`, with `[user, id]` as the key.
+
+The marks only have what is certain to be on the drive, so a power cut never looks like an older copy.
 
 ## Rules that keep data safe
 

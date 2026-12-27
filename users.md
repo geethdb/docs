@@ -90,8 +90,8 @@ of `ada`. Each has the time, the user, the address and what it was about. Reques
   when there are eight of 32 MB.
 - **It is not proof against the owner,** who has the key and can use `geethdb` without a server, which writes nothing
   down. Somebody who can put back older copies of both the database folder and the folder of the keys can hide what came
-  after them, unless [backups or replicas](encryption.md#an-older-copy-of-the-database) show it. For more than that,
-  copy the journal to another computer regularly.
+  after them, unless [a witness, backups or replicas](encryption.md#an-older-copy-of-the-database) show it. For more
+  than that, copy the journal to another computer regularly.
 - After a power cut, the last moments can be missing, and that shows as a gap, too.
 
 ## With replicas, clusters and backups

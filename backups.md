@@ -35,8 +35,8 @@ folder: `geethdb backups to E:\safe2`.
 
 Without a server, nothing runs every minute. `geethdb backups now` then saves what is new.
 
-geeth navigator shows the same on its overview, and warns if the latest round has failed. `geethdb serve` says so when it
-starts without any backups, or with backups on the drive of the database.
+geeth navigator shows the same on its overview, and warns if the latest round has failed. `geethdb serve` says so when
+it starts without any backups, or with backups on the drive of the database.
 
 If the backups have changes that the database does not have, there is a warning as well: somebody has put back an
 [older copy](encryption.md#an-older-copy-of-the-database) of the database, or its drive has lost something. The server
@@ -168,6 +168,7 @@ everybody read it who has the folder. For a database that is not encrypted, `--e
 
 ## Limits
 
+- Backups can only be read with geethdb. For a copy without it, there is [`geethdb export`](files.md).
 - **The key is also in the folder of the database,** because the server needs it every minute. If the
   [database is encrypted](encryption.md), nobody can read it there. Otherwise, whoever has that folder can read the
   backups, too.
