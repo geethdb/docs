@@ -1,0 +1,52 @@
+# geethdb documentation
+
+geethdb is a database with one engine for many kinds of work: SQL, documents, caching, jobs over large data, search by
+words and by meaning, and answers from your own texts. It runs on one computer or on many, keeps everything encrypted,
+and comes with geeth navigator, an app in the browser to look at your data and work with it.
+
+## Start here
+
+1. [Getting started](getting-started.md): install it, make a database and ask the first questions
+2. [Queries](queries.md): SQL and document queries, indexes, transactions, and the cache
+
+## Work with your data
+
+| Guide | What it is about |
+|---|---|
+| [Queries](queries.md) | SQL and document queries on the same data |
+| [Jobs](jobs.md) | map and reduce over whole tables, and page ranking |
+| [Search](search.md) | finding texts by their words, by vectors, or by both |
+| [Answers from your texts](answers.md) | letting an AI answer questions, with sources |
+
+## Let others use it
+
+| Guide | What it is about |
+|---|---|
+| [The server](server.md) | geeth navigator, programs in TypeScript, Python and Rust, monitoring, and every request |
+| [Users and their rights](users.md) | who may do what, and the journal of who has done what |
+| [Connecting over the internet](devices.md) | letting in only the computers that you have invited |
+
+## Keep it safe
+
+| Guide | What it is about |
+|---|---|
+| [Encryption and keys](encryption.md) | the encrypted database, and what to do with its key |
+| [Backups](backups.md) | every change saved by itself, and going back to any moment |
+
+## Use several computers
+
+| Guide | What it is about |
+|---|---|
+| [Replicas](replicas.md) | the same data on several computers, so that one can fail |
+| [Cluster](cluster.md) | one database spread over many computers, for more data than one can hold |
+
+## Look inside
+
+[How geethdb stores data](storage-format.md) describes the files, byte by byte, and the rules that keep data safe.
+
+## Before you rely on it
+
+geethdb is young. It is tested in a simulator that stops it at every step, by killing real programs, and by comparing
+its answers with those of SQLite. It has not been through a real power cut, replicas and clusters have not run on
+several real computers yet, and no expert from outside has checked its security. **Do not keep the only copy of anything
+important in it.** Each guide ends with the limits of its part.

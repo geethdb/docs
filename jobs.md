@@ -1,0 +1,119 @@
+# Jobs
+
+A job reads whole tables or collections and works in steps, like Hadoop and Spark do. It uses all processor cores,
+and what does not fit in memory goes to files for a while, so it can sort, group and join more than there is
+memory. In a [cluster](cluster.md), every group does the first part of the work on its own data.
+
+For a few records, use [SQL or document queries](queries.md): a job never uses an index.
+
+```
+FROM orders
+| WHERE total > 5
+| REDUCE count(*) AS orders, sum(total) AS spent BY user_id
+| SORT BY spent DESC
+| LIMIT 10
+```
+
+A job begins with `FROM`. Each `|` hands the rows of one step to the next one. The expressions are those of
+[SQL](queries.md#functions). Jobs run wherever queries do: `geethdb query`, programs, and geeth navigator. In
+`geethdb shell`, a job may take several lines if each line but the last ends with `|`.
+
+## Steps
+
+| Step | What it does |
+|---|---|
+| `FROM table [AS name]` | reads every row; without a name, `row` is the whole row |
+| `WHERE condition` | keeps the rows for which it is true |
+| `MAP a, b * 2 AS c` | makes a new row from each one; `MAP *, …` keeps the fields that are there |
+| `SET a = b * 2` | changes or adds fields |
+| `FLATMAP list AS item` | makes one row for each element of a list, and none if it is empty or null |
+| `REDUCE count(*) AS n BY a, b` | makes one row for each group; without `BY`, one row for all |
+| `DISTINCT` | leaves out rows that are there already |
+| `SORT BY a DESC, b` | puts the rows in order |
+| `LIMIT n` | keeps the first rows |
+| `UNION table` | adds the rows of another table |
+| `JOIN table u ON u.id = user_id` | puts the matching row of another table into the field `u`, once for each match |
+| `LEFT JOIN …` | the same, but keeps rows without a match; `u` is then null |
+| `PAGERANK`, `COMPONENTS`, `DISTANCES` | work on [graphs](#graphs) |
+| `SAVE TO table` | keeps the result, see [below](#saving) |
+
+- `REDUCE` takes the same calculations as `GROUP BY`: `count`, `sum`, `avg`, `min`, `max` and the others.
+- A join needs at least one `=` between the two sides. In what follows, write the fields of the other table with its
+  name, as in `u.city`.
+- Without `SORT BY`, groups come in the order of their keys. Other rows come in no particular order.
+- Queries in brackets that depend on the row are not possible. Use `JOIN`.
+
+Counting words, the usual first example:
+
+```
+FROM articles
+| FLATMAP string_to_array(lower(body), ' ') AS word
+| REDUCE count(*) AS times BY word
+| SORT BY times DESC, word
+| LIMIT 20
+```
+
+## Graphs
+
+For these, each row is a link from one node to another:
+
+```
+FROM links | PAGERANK source TO target | SORT BY rank DESC | LIMIT 10
+FROM links | COMPONENTS source TO target | REDUCE count(*) AS size BY component
+FROM links | DISTANCES source TO target START 'home'
+```
+
+| Step | Rows of the result |
+|---|---|
+| `PAGERANK a TO b` | `node`, `rank`: how important a node is, judged by the links to it. All ranks together are 1 |
+| `COMPONENTS a TO b` | `node`, `component`: nodes that hang together, in any direction, have the same one |
+| `DISTANCES a TO b START x` | `node`, `distance`: the fewest links from `x`; nodes that cannot be reached are left out |
+
+- `PAGERANK` and `DISTANCES` can take `WEIGHT w` after the two ends. It must not be negative. Then heavier links count
+  more for the rank, and the distance is the smallest sum of weights.
+- `PAGERANK` also takes `DAMPING 0.85`, `ROUNDS 20` and `TOLERANCE 1e-8`, in this order. It stops when the ranks change
+  by less than the tolerance, or after so many rounds.
+- The same link several times counts several times for the rank. `DISTINCT` before it changes that.
+- A graph that does not fit in memory is worked on in files, with the same result to the last digit. That takes a few
+  times as long, and more memory (`--memory`) makes it faster. A graph can have 4 billion nodes.
+- If one end is null, the other end is a node without that link.
+
+## Saving
+
+```
+FROM orders | REDUCE sum(total) AS spent BY user_id | SAVE TO spending KEY user_id
+```
+
+`SAVE TO` is always the last step. The result takes the place of everything that was in the collection, at one
+moment: readers see all of the old rows or all of the new ones, also if the computer stops in between. Indexes and
+columns stay.
+
+`KEY` names the fields that tell the rows apart. With one field, its value becomes the `_id`; with several, an object
+of them does. Without `KEY`, the rows need a field `_id`. A table with columns takes its own key, so it needs no
+`KEY`.
+
+There is no limit to how much a job can save, unlike `$out` and `INSERT … SELECT`.
+
+## How a job runs
+
+`EXPLAIN` in front shows it without running anything:
+
+```
+EXPLAIN FROM orders | JOIN users u ON u.id = user_id | REDUCE sum(total) AS spent BY u.city
+```
+
+Each stage reads in parallel and spreads its rows over 64 parts by their keys. The next stage takes one part after
+the other in each thread. The result does not depend on how many threads there are, not even the last digit of a
+float.
+
+A job may use a quarter of the memory limit, 256 MB unless `--memory` says otherwise. What is more goes to files in the
+folder `work` of the database, which are removed afterwards.
+
+## Limits
+
+- `COMPONENTS` needs 4 bytes of the job's memory for each node of a graph, and `DISTANCES` 8. With the usual 256 MB,
+  that is enough for 64 and 32 million nodes. `PAGERANK` has no such limit, and neither has the number of links.
+- All matches of one key in a join have to fit in the memory of one thread.
+- The rows that a job shows have to fit in its memory. `SAVE TO` has no such limit.
+- In a cluster, sorting, grouping and joining happen on the server that was asked.
+- Jobs cannot be part of a transaction.

@@ -1,0 +1,64 @@
+# Encryption and keys
+
+Everything that geethdb writes is encrypted: the database on its drive, the [backups](backups.md), and every connection
+to another computer. This page is about the database and its key.
+
+## The key
+
+`geethdb init` makes a key and shows it. **Write it down and keep it somewhere else.** Without it nobody can read
+the database, not even you.
+
+You do not need it every day. This computer keeps it for your user, **outside of the folder of the database**: in
+`%LOCALAPPDATA%\geethdb\keys` on Windows and in `~/.local/share/geethdb/keys` elsewhere. On Windows, it is encrypted
+once more, so that only your user on this computer can open it. So whoever copies the folder of the database, steals the
+drive or finds an old one has nothing but noise.
+
+| Command | |
+|---|---|
+| `geethdb key` | show the key |
+| `geethdb key add KEY` | let this computer keep the key of a database that comes from elsewhere. `KEY` can be a file with it |
+| `geethdb key forget` | keep it no more. It is shown a last time |
+
+After `key forget`, the variable `GEETHDB_KEY` has to have the key, or name a file with it, for example on a USB
+stick. Then the database only opens while the stick is there. The variable `GEETHDB_KEYS` names another folder
+for the keys.
+
+## A database that is not encrypted yet
+
+Databases from earlier versions are not encrypted and go on like that. Stop the server, and then:
+
+```
+geethdb encrypt
+```
+
+This makes an encrypted copy next to the old one, compares every file, puts it in the place of the old one and deletes
+that. It needs the space of the database a second time. If it is interrupted, run it again. The same command gives a
+database that is encrypted already a **new key**, for example if somebody has seen the old one.
+
+A drive can keep traces of deleted files for a while. If that matters, use a new drive, or one that is encrypted as a
+whole.
+
+To make a database without encryption, use `geethdb init --unencrypted`.
+
+## Replicas, clusters and backups
+
+- **Each server has a key of its own.** A new member of a replica set makes one when it joins, and shows it. So write
+  down one key for each server.
+- **Backups have another key,** which `geethdb backups key` shows. Each of the two keys only opens its own part.
+- **`geethdb backup FOLDER`,** the single copy, is encrypted with the key of the database, unless you name another one.
+
+## How much it costs
+
+Reading and writing go through the same steps either way, and processors have special instructions for this kind of
+encryption. The [method](storage-format.md#encrypted-folders) is AES-256-GCM. It also notices every change that somebody
+without the key makes to a file.
+
+## Limits
+
+- **While the server runs, whoever can use your user on this computer can read everything.** Encryption protects the
+  files, not a computer that somebody else controls.
+- Names, sizes and times of the files can be seen. So can the address of the server and the token of its owner in the
+  file `SERVER`, which only works on the computer itself.
+- Somebody who can write to the folder can put an older copy of all files in the place of the new ones. The database
+  cannot tell, unless the [journal](users.md#who-has-done-what) shows it.
+- What geethdb has in memory is not encrypted, and Windows can write memory to the drive when it runs out of it.
