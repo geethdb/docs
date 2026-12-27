@@ -394,7 +394,7 @@ These files in the folder of an encrypted database are different:
 
 | File | |
 |---|---|
-| `LOCK`, `SERVER`, `SERVER.known`, `SERVER.crt`, `SERVER-pages.crt` | not encrypted. `SERVER` has the address and the token that programs on the same computer read |
+| `LOCK`, `SERVER`, `SERVER.known`, `SERVER.crt`, `SERVER-pages.crt` | not encrypted. `SERVER` has the address and the token that programs on the same computer read, or the word `password` in place of the token |
 | `SERVER.key`, `SERVER-pages.key`, `BACKUPS` | encrypted as a whole. One that is not encrypted is refused |
 | `JOURNAL`, `JOURNAL.1` to `JOURNAL.7` | encrypted line by line, see below |
 
@@ -407,6 +407,26 @@ The **keys** are in a folder of the user and never in that of the database, each
 that in the file `ENCRYPTED`. The first line of the file tells people what it is for, and the second one has the key:
 after `windows:`, encrypted by Windows for this user, or after `plain:`, as it is. The files `<server>.device` are for
 [`geethdb connect`](devices.md) and look the same.
+
+With a [password](encryption.md#a-password-for-the-key), what is kept is this text instead of the key:
+
+```
+password ROUNDS SALT SEALED
+```
+
+`ROUNDS` is how often PBKDF2-HMAC-SHA512 goes around, `SALT` has 16 bytes and `SEALED` is the key as a note, both in
+hexadecimal. The password gives the key for the note. A **note** is something small that is encrypted at once:
+`geethnot` (8), a salt (32), the encrypted bytes and the tag (16). Its key comes from HKDF-SHA256 with the salt and the
+name of the note, and is used once.
+
+Two more files are in the same folder. Neither gets smaller numbers later on, except with `geethdb trust`:
+
+| File | |
+|---|---|
+| `<salt>.mark` | a note with one line for each number: `database-ID 1`, `shard-N` with the latest action, and for members `term` and `confirmed`. Or `replaced 1`, once the database has another key |
+| `place-<hash>.mark` | the salt of the database that belongs to a folder. The hash is that of its path |
+
+They only have what is certain to be on the drive, so a power cut never looks like an older copy.
 
 ## Rules that keep data safe
 

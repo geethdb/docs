@@ -90,6 +90,8 @@ geethdb backups to E:\safe
 Use a folder on another drive. From then on, the server saves every change within a minute, and you can go back to any
 moment. The backups have a key of their own, which you should write down, too. See [Backups](backups.md).
 
+Before you rely on a drive, find out whether it keeps its word: [Testing a drive](drive-test.md).
+
 ## Go on
 
 - Let your programs in: [The server](server.md)

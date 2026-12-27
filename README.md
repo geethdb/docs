@@ -30,8 +30,9 @@ and comes with geeth navigator, an app in the browser to look at your data and w
 
 | Guide | What it is about |
 |---|---|
-| [Encryption and keys](encryption.md) | the encrypted database, and what to do with its key |
+| [Encryption and keys](encryption.md) | the encrypted database, its key, a password, and older copies |
 | [Backups](backups.md) | every change saved by itself, and going back to any moment |
+| [Testing a drive](drive-test.md) | whether your drive keeps what it has saved when the power fails |
 
 ## Use several computers
 
@@ -43,6 +44,7 @@ and comes with geeth navigator, an app in the browser to look at your data and w
 ## Look inside
 
 [How geethdb stores data](storage-format.md) describes the files, byte by byte, and the rules that keep data safe.
+[For security experts](security.md) says what geethdb promises against whom, how, and where it is weakest.
 
 ## Before you rely on it
 

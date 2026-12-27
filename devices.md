@@ -105,8 +105,8 @@ unknown servers get as far as showing it, and no further.
 
 ## Limits
 
-- No expert from outside has checked geethdb yet. `--devices-only` leaves strangers very little to attack, but it does
-  not replace such a check.
+- No [expert from outside](security.md) has checked geethdb yet. `--devices-only` leaves strangers very little to
+  attack, but it does not replace such a check.
 - Somebody with many computers can keep a server busy, so that new connections have to wait. `--allow` helps, and so
   does a firewall in front of it.
 - Every program on the invited computer can use the way to the server. It still needs the token of a user.

@@ -59,9 +59,11 @@ last one without `--keep` later, or let the old one end by itself with `--days`.
 
 ## The owner
 
-Whoever can read the file `SERVER` in the folder of the database is its owner and can do everything. This only works
-on the computer of the server, so keep that folder private. `geethdb` commands for the folder work this way, and need no
-user. `backup`, `stop` and changing the [backups](backups.md) are only possible there, even for admins.
+Whoever can read the file `SERVER` in the folder of the database is its owner and can do everything. This only works on
+the computer of the server, so keep that folder private. If the key has a
+[password](encryption.md#a-password-for-the-key), the file is not enough: the owner is whoever knows the password.
+`geethdb` commands for the folder work this way, and need no user. `backup`, `stop` and changing the
+[backups](backups.md) are only possible there, even for admins.
 
 ## Who has done what
 
@@ -86,9 +88,10 @@ of `ada`. Each has the time, the user, the address and what it was about. Reques
 - **Each server has its own,** in the files `JOURNAL` and `JOURNAL.1` to `JOURNAL.7` in the folder of the database. The
   one that does the work writes the line, so with replicas that is mostly the primary. The oldest file goes
   when there are eight of 32 MB.
-- **It is not proof against the owner,** who has the key and can use `geethdb` without a server, which writes
-  nothing down. Somebody who can put back older copies of both the database folder and the folder of the keys can hide
-  what came after them. For more than that, copy the journal to another computer regularly.
+- **It is not proof against the owner,** who has the key and can use `geethdb` without a server, which writes nothing
+  down. Somebody who can put back older copies of both the database folder and the folder of the keys can hide what came
+  after them, unless [backups or replicas](encryption.md#an-older-copy-of-the-database) show it. For more than that,
+  copy the journal to another computer regularly.
 - After a power cut, the last moments can be missing, and that shows as a gap, too.
 
 ## With replicas, clusters and backups

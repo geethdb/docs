@@ -1,0 +1,92 @@
+# For security experts
+
+This page is for somebody who wants to check geethdb, or has found something. It says what geethdb promises, how, where
+in the code, and where it is weakest. The code is in [geethdb-mini](https://github.com/geethdb/geethdb-mini).
+
+**Nobody from outside has checked geethdb yet.** What is here was designed, written and attacked by the same side.
+
+## If you have found something
+
+Do not describe it in public. If the page Security of the repository offers to report a vulnerability, use that.
+Otherwise open an issue that only says that you have found something, without any details, and wait for an answer.
+
+## What it promises, and against whom
+
+| Who | What they cannot do |
+|---|---|
+| Somebody who reads the network | see or change anything between computers |
+| Somebody who can reach the ports | use anything without a token, or make the server fail or stop. With `--devices-only`, get past the TLS greeting |
+| A user with a token | read or change what their rights do not cover, or learn that it exists |
+| A program on an invited device | more than anybody else without a token |
+| Somebody with a copy of the database folder, the backups or the drive | read them. They do see names, sizes and times of files |
+| Somebody who can write to the database folder, but not to that of the keys | change, swap or shorten files unnoticed, or put back an older copy, up to some seconds before the end |
+| Somebody with the folder of the keys as well | open the database, if the key has a password that they cannot guess |
+| A server that is not or no longer a member | join, listen or vote |
+
+It does **not** protect against:
+
+- an administrator of the computer, or a program that runs as the same user while the server runs. It can read its
+  memory, or replace the program
+- members of the same replica set or cluster. They trust each other completely
+- a drive that says it has saved something when it has not, although [a test](drive-test.md) finds such drives
+- somebody with very many computers who only wants to keep a server busy
+
+## How it does that
+
+| Part | Method | Where |
+|---|---|---|
+| Between computers | TLS 1.3 only, with [rustls](https://github.com/rustls/rustls) and aws-lc-rs. No resumption, no early data | `connect/server/src/secure.rs` |
+| Who a server is | self-signed P-256 certificates, compared by SHA-256 fingerprint. The addresses for programs and the invitations contain it | `secure.rs`, `connect/rust/src/secure.rs` |
+| Between servers | certificates on both sides, then frames with a length, at most 64 KB from strangers and 512 MB from others | `peer.rs`, `members.rs`, `groups.rs` |
+| Invitations | a random secret, valid once and for one hour. The server keeps its SHA-256 | `door.rs`, `devices.rs` |
+| Devices | a certificate on the side of the client, checked during the handshake | `devices.rs`, `tunnel.rs`, `secure.rs` |
+| Users | random tokens. The database keeps their SHA-256 | `users.rs`, `access.rs` |
+| Rights | checked where a query opens a collection, so that no kind of query gets around it | `libs/query/src/rights.rs`, `access.rs` |
+| Requests | an HTTP parser of its own that only knows what geethdb needs and refuses the rest. `Host` and `Origin` are checked | `http.rs`, `lib.rs` |
+| Files | AES-256-GCM with a key for each file, from HKDF-SHA256 with the main key, a random salt and the name | `libs/seal/src/file.rs`, `key.rs` |
+| The key | kept outside of the folder, on Windows with DPAPI. With a password: PBKDF2-HMAC-SHA512, 1,000,000 rounds | `libs/seal/src/ring.rs`, `password.rs` |
+| Older copies | numbers that only grow, kept with the keys. Other members and the backups notice it as well | `libs/seal/src/mark.rs`, `cli/src/watch.rs`, `libs/raft` |
+| The journal | encrypted lines, each bound to the one before it, and the end kept with the keys | `connect/server/src/journal.rs` |
+
+[How geethdb stores data](storage-format.md) has the formats byte by byte, and
+[For clients in other languages](server.md#for-clients-in-other-languages) has every request. No Rust code of geethdb
+is `unsafe`; the compiler refuses it. The packages for encryption, compression and checksums do have such code.
+
+## Where to look first
+
+These places are worth attacking first, because they were written for geethdb or because much depends on them:
+
+1. **The HTTP parser** (`http.rs`). Everybody who can reach the port reaches it, unless `--devices-only` is on.
+2. **The verifiers of certificates** (`secure.rs`). They replace the usual check by names and authorities with one by
+   fingerprints. A mistake there opens everything.
+3. **The certificates** are written byte by byte in the same file, without a package for it.
+4. **The first question of a stranger** with an invitation (`peer.rs`, `members.rs`, `tunnel.rs`).
+5. **What follows a sign-in:** SQL, document queries, regular expressions, jobs and BSON. Any user can send these, and
+   they must neither get around the rights nor use up the memory.
+6. **The nonces** of AES-GCM are random and 96 bits long, with a key for each file. Is a file ever written so often that
+   this is not enough?
+7. **The numbers against older copies** are written every ten seconds. Whoever puts back a copy from the last seconds is
+   not noticed by them.
+8. **PowerShell** encrypts the keys with DPAPI and reads the password on Windows, because geethdb has no `unsafe` code.
+   The secrets go through pipes, not through the command line.
+
+## What was tried already
+
+- **Damaged input.** Tests change good input at random and send it to everything that reads what others have written:
+  documents, the packets between members, the text of queries, and whole requests with and without a valid token. The
+  server has to answer or close the connection, and must not crash or hang.
+- **Strangers.** `connect/server/src/attacks.rs` has what a server or device that does not belong here can try.
+- **Files.** The simulator changes files anywhere, cuts them off and swaps them. The database either notices or has lost
+  nothing. This runs with and without encryption.
+- **Missing checks.** Some tests switch off one check at a time in the storage and in the replicas, to see that
+  the other tests notice.
+
+To run the first ones for ten minutes each, with other random numbers than before:
+
+```
+GEETHDB_TEST_SECONDS=600 GEETHDB_TEST_SEED=7 cargo test -p geethdb-session --test garbage -- --nocapture
+GEETHDB_TEST_SECONDS=600 GEETHDB_TEST_SEED=7 cargo test -p geethdb-types --test garbage -- --nocapture
+```
+
+They do not know which paths in the code they reach, as better tools for this do. That, a review by hand and an
+attack on a real network are still missing.

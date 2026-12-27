@@ -89,6 +89,10 @@ or `outcome_unknown`, as described under [If the connection breaks](server.md#if
 **Another member fails.** Nothing changes for programs that are connected to the others. When it is back, it gets
 what it has missed. If it was away for too long, it copies all the data again on its own.
 
+**A member has lost data.** If somebody has put back an earlier copy of its folder, or its drive has lost something, it
+does not have any more what it had confirmed. `geethdb members` then says `has lost data`, and the member may refuse to
+start. Remove it, and let it join again with an empty folder.
+
 **Too few are left.** More than half of those that vote have to run and reach each other. Otherwise, nothing can
 be changed, because the others may have a primary of their own. Each member refuses requests after ten seconds
 with `no_primary`. Start the missing members again, and all goes on.

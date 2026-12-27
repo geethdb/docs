@@ -19,7 +19,9 @@ Without more words, the server only answers programs on the same computer.
 
 **On the computer of the server,** the token in the second line of the file `SERVER` opens the database. The file
 is in the folder of the database, and whoever can read it can do everything. This token does not work from other
-computers. To get a new one, stop the server, delete the file and start it again.
+computers. To get a new one, stop the server, delete the file and start it again. If the
+key of the database has a [password](encryption.md#a-password-for-the-key), the second line is only the word `password`,
+and programs on this computer need a user, too.
 
 **Everybody else needs a user** with a name, rights and a token of its own. [Users and their rights](users.md)
 tells how to make one:
