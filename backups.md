@@ -38,10 +38,10 @@ Without a server, nothing runs every minute. `geethdb backups now` then saves wh
 geeth navigator shows the same on its overview, and warns if the latest round has failed. `geethdb serve` says so when
 it starts without any backups, or with backups on the drive of the database.
 
-If the backups have changes that the database does not have, there is a warning as well: somebody has put back an
-[older copy](encryption.md#an-older-copy-of-the-database) of the database, or its drive has lost something. The server
-goes on and makes a new copy, and the older ones stay for the time to keep. After you have looked at it, stop the server
-and use `geethdb trust` to end the warning.
+If the backups have changes that the database does not have, there is a warning as well, also from `backups now`:
+somebody has put back an [older copy](encryption.md#an-older-copy-of-the-database) of the database, or its drive has
+lost something. The server goes on and makes a new copy, and the older ones stay for the time to keep. After you have
+looked at it, stop the server and use `geethdb trust` to end the warning.
 
 What was there before somebody put back the older copy is not lost: `restore --at` with a moment before that brings it
 back.

@@ -33,8 +33,9 @@ database is. The database has to be [encrypted](encryption.md).
   not open, and the command says why.
 - **If the witness does not answer,** the command warns and goes on, so that your work does not depend on another
   computer. The server keeps asking. If it hears later that the database is older, it stops.
-- The witness remembers that a database came back older. `geethdb witness` shows that on both computers until you clear
-  it.
+- If the database had gone on with an older copy while the witness did not answer, the witness remembers that for good.
+  `geethdb witness` shows it on both computers until you clear it. An older copy that was refused has changed nothing,
+  so that one is not in the list. Put the right one back, and all is well.
 
 | Command | On which computer | |
 |---|---|---|
