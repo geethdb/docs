@@ -485,9 +485,15 @@ Each of these exists because leaving it out loses data in some crash. Most of th
 16. A copy is a new database with an id of its own. It reports success only after all of it was read back and
     compared.
 17. A log stays until the backups have confirmed that they have it on their drive, or until too much has piled up.
-    Then the next round notices that a number is missing and makes a new copy. It never goes on across a gap.
+    Then the next round notices that a number is missing and makes a new copy. It never goes on across a gap. The
+    first round after a start also looks whether the newest action it has is still in the log, and whether all new
+    ones are later than the last round. If not, somebody has put back an older copy of the database, and what came
+    after that is another history, which needs a copy of its own. That is why the log with that action stays, too.
 18. A round holds back all writers for a moment to learn how far each shard has come, so that "everything up to `at`"
     is exact. A copy is removed only when a newer one is complete and reaches back far enough.
+    `restore --at` takes the newest copy that begins before the moment. But if an earlier one had seen the database
+    later than a change of that copy and without it, the two have different histories, and up to the moment at which
+    the newer copy was made, the earlier one counts.
 
 **Replicas**
 

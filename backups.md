@@ -43,6 +43,9 @@ If the backups have changes that the database does not have, there is a warning 
 goes on and makes a new copy, and the older ones stay for the time to keep. After you have looked at it, stop the server
 and use `geethdb trust` to end the warning.
 
+What was there before somebody put back the older copy is not lost: `restore --at` with a moment before that brings it
+back.
+
 ## Undo a mistake
 
 Somebody has removed the table `orders`. `restore` needs the key: put it behind `--key` as here, or name a file that has
