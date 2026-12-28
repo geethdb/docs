@@ -2,27 +2,26 @@
 
 ## Install
 
-geethdb is one program for Windows, Linux and Mac, and needs nothing else. Take the file for your computer:
+geethdb is one program for Windows, Linux and Mac, and needs nothing else. Take the file for your computer from
+[geethdb.com/downloads](https://geethdb.com/downloads):
 
-| System | Processor | Download |
+| System | Processor | File |
 |---|---|---|
-| Windows 10 and 11 | 64 bit | [geethdb-windows-x64.zip](https://github.com/geethdb/docs/releases/latest/download/geethdb-windows-x64.zip) |
-| Linux | Intel and AMD, 64 bit | [geethdb-linux-x64.tar.gz](https://github.com/geethdb/docs/releases/latest/download/geethdb-linux-x64.tar.gz) |
-| Linux | ARM, 64 bit | [geethdb-linux-arm64.tar.gz](https://github.com/geethdb/docs/releases/latest/download/geethdb-linux-arm64.tar.gz) |
-| Mac, from macOS 12 | Apple chip, from M1 | [geethdb-mac-arm64.tar.gz](https://github.com/geethdb/docs/releases/latest/download/geethdb-mac-arm64.tar.gz) |
-| Mac, from macOS 12 | Intel chip | [geethdb-mac-x64.tar.gz](https://github.com/geethdb/docs/releases/latest/download/geethdb-mac-x64.tar.gz) |
+| Windows 10 and 11 | 64 bit | `geethdb-windows-x64.zip` |
+| Linux | Intel and AMD, 64 bit | `geethdb-linux-x64.tar.gz` |
+| Linux | ARM, 64 bit | `geethdb-linux-arm64.tar.gz` |
+| Mac, from macOS 12 | Apple chip, from M1 | `geethdb-mac-arm64.tar.gz` |
+| Mac, from macOS 12 | Intel chip | `geethdb-mac-x64.tar.gz` |
 
-On Windows, in PowerShell:
+On Windows, in PowerShell, in the folder with the file:
 
 ```
-curl.exe -LO https://github.com/geethdb/docs/releases/latest/download/geethdb-windows-x64.zip
 Expand-Archive geethdb-windows-x64.zip .
 ```
 
 On Linux and Mac, with the name of your file:
 
 ```
-curl -LO https://github.com/geethdb/docs/releases/latest/download/geethdb-linux-x64.tar.gz
 tar -xzf geethdb-linux-x64.tar.gz
 ```
 
@@ -34,9 +33,8 @@ This makes a folder such as `geethdb-0.1.0` with the program in it. Put the fold
 - **A Mac refuses files from the browser** if Apple does not know them. `xattr -d com.apple.quarantine geethdb` in the
   folder allows this one. Files that `curl` has loaded do not need it.
 - **Linux** needs glibc 2.28 or later, which every common one has had since 2019. Alpine Linux does not have it.
-- **To be sure of a file,** compare its SHA-256 with the one in
-  [SHA256SUMS](https://github.com/geethdb/docs/releases/latest/download/SHA256SUMS). `Get-FileHash FILE` shows it on
-  Windows, `sha256sum FILE` on Linux and `shasum -a 256 FILE` on a Mac.
+- **To be sure of a file,** compare its SHA-256 with the one on the same page. `Get-FileHash FILE` shows it on Windows,
+  `sha256sum FILE` on Linux and `shasum -a 256 FILE` on a Mac.
 
 **For a new version,** stop the server, put the new program in the place of the old one, and start it again. The database
 stays where it is. Make a [backup](backups.md) first.
