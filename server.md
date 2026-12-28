@@ -277,7 +277,7 @@ as bytes and as text to test with.
 |---|---|---|
 | `query` | `text`, `params`, `limit` (rows for each statement), `read_only`, `here` (answer from this member's own copy) | several documents, see below |
 | `edit` | `collection`, `old`, and `new` or `new_text` | `kind`: `done`, `gone`, or `changed` with the record as it is `now` |
-| `sign-in` | `name`, `password`. The only request without a token, with 4 KB at most | `token`, `name` and `until`. The token is only for this server |
+| `sign-in` | `name`, `password`. The only request without a token, with 4 KB at most | `token`, `name` and `until`. The token counts at every server of the replica set or cluster |
 | `sign-out` | | `kind`: `done`. The token from `sign-in` has ended |
 | `account` | `what`: `password`, `old`, `new` | `kind`: `done`. The user's own password has changed, and all that was signed in with the old one has ended |
 | `status` | | `you` (`admin`, `root`, `password`, and for users `name` and `rights`), version, and the collections that you may read with their columns and indexes. Admins also get folder, shards, `encrypted` (whether the database is) and `backups`: `on`, `folder`, `keep_seconds`, `since`, `last`, `trouble`, `same_drive`, `encrypted` and `everywhere`. In a cluster also `group`, the one whose shards these are, `groups`, how many there are, and a `hint` if the numbers are not exact |
