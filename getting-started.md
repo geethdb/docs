@@ -2,33 +2,44 @@
 
 ## Install
 
-There is no installer yet, so you build geethdb from its source. You need [Git](https://git-scm.com) and
-[Rust](https://rustup.rs), and on Windows the C++ build tools of Visual Studio, which the Rust installer offers.
-[Node.js](https://nodejs.org) 24 or 26 is only for geeth navigator.
+geethdb is one program for Windows, Linux and Mac, and needs nothing else. Take the file for your computer:
+
+| System | Processor | Download |
+|---|---|---|
+| Windows 10 and 11 | 64 bit | [geethdb-windows-x64.zip](https://github.com/geethdb/docs/releases/latest/download/geethdb-windows-x64.zip) |
+| Linux | Intel and AMD, 64 bit | [geethdb-linux-x64.tar.gz](https://github.com/geethdb/docs/releases/latest/download/geethdb-linux-x64.tar.gz) |
+| Linux | ARM, 64 bit | [geethdb-linux-arm64.tar.gz](https://github.com/geethdb/docs/releases/latest/download/geethdb-linux-arm64.tar.gz) |
+| Mac, from macOS 12 | Apple chip, from M1 | [geethdb-mac-arm64.tar.gz](https://github.com/geethdb/docs/releases/latest/download/geethdb-mac-arm64.tar.gz) |
+| Mac, from macOS 12 | Intel chip | [geethdb-mac-x64.tar.gz](https://github.com/geethdb/docs/releases/latest/download/geethdb-mac-x64.tar.gz) |
+
+On Windows, in PowerShell:
 
 ```
-git clone https://github.com/geethdb/geethdb-mini.git
-cd geethdb-mini
+curl.exe -LO https://github.com/geethdb/docs/releases/latest/download/geethdb-windows-x64.zip
+Expand-Archive geethdb-windows-x64.zip .
 ```
 
-Build geeth navigator first, because it becomes a part of the program. Without this step, everything else works just the
-same:
+On Linux and Mac, with the name of your file:
 
 ```
-cd navigator
-npm ci
-npm run build
-cd ..
+curl -LO https://github.com/geethdb/docs/releases/latest/download/geethdb-linux-x64.tar.gz
+tar -xzf geethdb-linux-x64.tar.gz
 ```
 
-Then build the program:
+This makes a folder such as `geethdb-0.1.0` with the program in it. Put the folder where it can stay, and add it to your
+`PATH`. Until then, type `.\geethdb.exe` on Windows and `./geethdb` elsewhere in that folder, instead of `geethdb`.
 
-```
-cargo build --release
-```
+- **Windows does not know the publisher yet.** If it says that it protected your PC, choose *More info* and then *Run
+  anyway*.
+- **A Mac refuses files from the browser** if Apple does not know them. `xattr -d com.apple.quarantine geethdb` in the
+  folder allows this one. Files that `curl` has loaded do not need it.
+- **Linux** needs glibc 2.28 or later, which every common one has had since 2019. Alpine Linux does not have it.
+- **To be sure of a file,** compare its SHA-256 with the one in
+  [SHA256SUMS](https://github.com/geethdb/docs/releases/latest/download/SHA256SUMS). `Get-FileHash FILE` shows it on
+  Windows, `sha256sum FILE` on Linux and `shasum -a 256 FILE` on a Mac.
 
-It is one file: `target\release\geethdb.exe` on Windows, `target/release/geethdb` elsewhere. Put its folder on your
-`PATH`, or type the whole path instead of `geethdb`.
+**For a new version,** stop the server, put the new program in the place of the old one, and start it again. The database
+stays where it is. Make a [backup](backups.md) first.
 
 ## Make a database
 
@@ -95,7 +106,7 @@ While it runs, your programs can use the database, too, and so can all other `ge
 geethdb backups to E:\safe
 ```
 
-Use a folder on another drive. From then on, the server saves every change within a minute, and you can go back to any
+Use a folder on another drive, which has a name such as `/mnt/safe` on Linux and `/Volumes/safe` on a Mac. From then on, the server saves every change within a minute, and you can go back to any
 moment. The backups have a key of their own, which you should write down, too. See [Backups](backups.md).
 
 Before you rely on a drive, find out whether it keeps its word: [Testing a drive](drive-test.md).

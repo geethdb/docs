@@ -62,7 +62,7 @@ There, systemd does the same. **This example has not been tried yet.**
 ```
 sudo useradd --system --home-dir /var/lib/geethdb --shell /usr/sbin/nologin geethdb
 sudo install -d -o geethdb -g geethdb -m 700 /var/lib/geethdb
-sudo install -m 755 target/release/geethdb /usr/local/bin/geethdb
+sudo install -m 755 geethdb /usr/local/bin/geethdb
 sudo -u geethdb geethdb --keys /var/lib/geethdb/keys --data /var/lib/geethdb/data init
 ```
 

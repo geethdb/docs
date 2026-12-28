@@ -1,7 +1,8 @@
 # For security experts
 
 This page is for somebody who wants to check geethdb, or has found something. It says what geethdb promises, how, where
-in the code, and where it is weakest. The code is in [geethdb-mini](https://github.com/geethdb/geethdb-mini).
+in the code, and where it is weakest. The code is not public. If you want to check it, ask for it in an
+[issue](https://github.com/geethdb/docs/issues).
 
 **Nobody from outside has checked geethdb yet.** What is here was designed, written and attacked by the same side.
 

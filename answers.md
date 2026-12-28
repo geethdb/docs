@@ -39,7 +39,7 @@ If no text has anything to do with the question, `answer` is `null` and the AI i
 ## Setting up the AI
 
 geethdb does not talk to any AI by itself. It starts a program that does, and that you choose. One for Claude is in the
-folder `ai`. It needs [Python](https://www.python.org) and Anthropic's package:
+folder `ai` of the download. It needs [Python](https://www.python.org) and Anthropic's package:
 
 ```
 pip install anthropic

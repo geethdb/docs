@@ -1,0 +1,26 @@
+# Puts a new version of geethdb online. packaging/publish.sh of geethdb sends the files here, on a branch named
+# upload/VERSION, which goes away once they are a release.
+name: release
+
+on:
+  push:
+    branches: ['upload/**']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: check the files
+        run: sha256sum --check --strict SHA256SUMS && test "$(ls geethdb-* | wc -l)" = "$(wc -l < SHA256SUMS)"
+      - name: make the release
+        run: |
+          version=${GITHUB_REF_NAME#upload/}
+          gh release create "$version" --target main --title "geethdb ${version#v}" --notes-file NOTES.md geethdb-* SHA256SUMS
+          git push origin --delete "$GITHUB_REF_NAME"

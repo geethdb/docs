@@ -99,8 +99,7 @@ seconds.
 
 ## From TypeScript or JavaScript
 
-[connect/typescript/geethdb.ts](https://github.com/geethdb/geethdb-mini/blob/main/connect/typescript/geethdb.ts) is a
-single file without dependencies. It runs in browsers and in Node; it is tested with version 26.
+The file `clients/geethdb.ts` in the [download](getting-started.md#install) is all you need. It has no dependencies. It runs in browsers and in Node; it is tested with version 26.
 
 ```ts
 import { readFileSync } from 'node:fs';
@@ -131,8 +130,8 @@ server's own still cannot use it.
 
 ## From Python
 
-[connect/python/geethdb.py](https://github.com/geethdb/geethdb-mini/blob/main/connect/python/geethdb.py) is a single
-file without dependencies, for Python 3.10 and later. It is tested with 3.11.
+The file `clients/geethdb.py` in the [download](getting-started.md#install) is all you need. It has no dependencies and is
+for Python 3.10 and later. It is tested with 3.11.
 
 ```python
 from decimal import Decimal
@@ -155,7 +154,7 @@ use `Client.open('geethdb://...')`.
 
 ## From Rust
 
-The crate in [connect/rust](https://github.com/geethdb/geethdb-mini/blob/main/connect/rust) does the same:
+The crate `geethdb-client` does the same. It is not in the download yet:
 
 ```rust
 use geethdb_client::Client;
@@ -252,8 +251,8 @@ next one before it says so, and also if a member is stopping or cut off from the
 
 The server speaks HTTP/1.1. Every request is a `POST` to `/v1/` and one of the names below, with the token in the header
 `Authorization: Bearer …`. Bodies and answers are BSON, with the types that [How geethdb stores data](storage-format.md)
-lists. [connect/values.txt](https://github.com/geethdb/geethdb-mini/blob/main/connect/values.txt) has sample documents
-as bytes and as text to test with.
+lists. The file `clients/values.txt` in the download has sample
+documents as bytes and as text to test with.
 
 | Request | Fields | Answer |
 |---|---|---|
