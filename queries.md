@@ -48,6 +48,7 @@ CREATE TABLE orders (
   state TEXT DEFAULT 'open',
   at TIMESTAMP,
   invoice TEXT UNIQUE,
+  CHECK (total >= 0),
   PRIMARY KEY (user_id, n)
 );
 
@@ -58,6 +59,7 @@ A table needs a primary key. Rows are stored in its order, so conditions on its 
 others read the whole table unless there is an index.
 
 `UNIQUE` after a column, or `UNIQUE (a, b)` after all of them, makes a [unique index](#unique-indexes).
+`CHECK` and `REFERENCES` are [rules for rows](#rules-for-rows).
 
 In a database with several shards, `SHARD BY (user_id)` after the last bracket names the first columns of the key
 that decide the shard. Rows that agree in them stay together and can be changed in one statement. Without it, the
@@ -94,7 +96,9 @@ LIMIT 10 OFFSET 20;
 
 - `SELECT DISTINCT`, and [queries in brackets](#queries-in-brackets) after `FROM`, after `IN`, after `EXISTS` and
   as a single value.
-- [Joins](#joins), [`UNION` and the like](#several-queries-in-one), and [`WITH`](#several-queries-in-one).
+- [Joins](#joins), [`UNION` and the like](#several-queries-in-one), and [`WITH`](#several-queries-in-one), also for
+  [queries that use themselves](#queries-that-use-themselves).
+- [Views](#views), which are queries with a name.
 - [Window functions](#window-functions) such as `row_number() OVER (...)`.
 - `= <> < <= > >=`, `AND OR NOT`, `IN`, `BETWEEN`, `LIKE`, `ILIKE`, `REGEXP`, `IS NULL`, `IS TRUE`,
   `IS DISTINCT FROM`, `CASE`, `+ - * / %`, `||` for text.
@@ -199,8 +203,50 @@ SELECT u.name, spent.total FROM users u JOIN spent ON spent.user_id = u.id;
   goes before the other two; brackets change that. With `ALL` they count: 3 equal rows `EXCEPT ALL` 1 leave 2.
 - The queries need the same number of columns, and the first one gives them their names. Null counts as equal to
   null here. `ORDER BY` and `LIMIT` at the end are about the whole result.
-- `WITH` gives names to queries, which the queries after them can use like tables. A query cannot use itself. If a
-  name is used twice, its query runs twice.
+- `WITH` gives names to queries, which the queries after them can use like tables. If a name is used
+  twice, its query runs twice. `WITH spent (who, total) AS (...)` also names its columns, and so does
+  `FROM (SELECT ...) AS s (who, total)`.
+
+### Queries that use themselves
+
+After `WITH RECURSIVE`, a query can go on from what it has found. This finds everybody who works for Ada, directly or
+not:
+
+```sql
+WITH RECURSIVE team (id, name, depth) AS (
+  SELECT id, name, 0 FROM staff WHERE name = 'Ada'
+  UNION ALL
+  SELECT s.id, s.name, t.depth + 1 FROM team t JOIN staff s ON s.boss = t.id
+)
+SELECT name, depth FROM team ORDER BY depth, name;
+```
+
+The part before the last `UNION` runs once. The part after it runs again and again, each time with the rows that were
+new in the round before, until there are no new ones.
+
+- With `UNION` in place of `UNION ALL`, rows that were there already do not count as new. So circles come to an end.
+- A `LIMIT` ends what would go on for ever:
+  `WITH RECURSIVE n (i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n) SELECT i FROM n LIMIT 100`. Otherwise, a query is
+  stopped after a million rounds, or when its rows do not fit into the memory for queries.
+- The second part can use the name once, in its `FROM`. It cannot group, and the name cannot be on the side of an
+  outer join that may have no partner. Two queries cannot use each other.
+
+### Views
+
+A view is a query with a name. It is read like a table, and always shows what is there at that moment:
+
+```sql
+CREATE VIEW spent (who, total) AS SELECT user_id, sum(total) FROM orders GROUP BY user_id;
+SELECT * FROM spent WHERE total > 100;
+DROP VIEW spent;
+```
+
+- Views can only be read, and only with SQL. Document queries, jobs and searches do not know them.
+- A view can read other views, up to 8 one after another.
+- Whoever reads a view needs the right to read it and everything that it reads.
+- With `SELECT *`, columns that are added to a table later appear in the view as well. If something that it reads is
+  removed or renamed, the view says so until that is back.
+- To change a view, drop it and create it again. That does not touch any records.
 
 ### Indexes
 
@@ -287,7 +333,41 @@ ALTER TABLE users RENAME TO people;
 - Columns of the key can only be renamed, and a column with an index has to lose the index before it can be removed.
 - `geethdb get` and `geethdb put` work with records as they are stored. There, a renamed column has its first name.
 
-Not supported yet: foreign keys, and conditions that `CHECK` columns.
+### Rules for rows
+
+A table can refuse rows that make no sense:
+
+```sql
+CREATE TABLE users (id INT PRIMARY KEY, age INT CHECK (age >= 0));
+CREATE TABLE posts (
+  id INT PRIMARY KEY,
+  author INT REFERENCES users ON DELETE CASCADE,
+  start TIMESTAMP,
+  finish TIMESTAMP,
+  CONSTRAINT right_order CHECK (start < finish)
+);
+
+ALTER TABLE posts ADD CONSTRAINT has_start CHECK (start IS NOT NULL);
+ALTER TABLE posts DROP CONSTRAINT right_order;
+```
+
+- `CHECK` refuses a row if the condition is false. As in other databases, it accepts one if the result is null. The
+  condition can use all columns of the row, but no other rows, and nothing that changes by itself, such as `now()`.
+- `REFERENCES`, or `FOREIGN KEY (a, b) REFERENCES t` for several columns, accepts only keys of rows that are in the
+  other table. Null refers to nothing. A table can refer to itself.
+- When a row that others refer to is deleted, `ON DELETE` says what happens to those. `CASCADE` deletes them too,
+  `SET NULL` lets them refer to nothing, and without either, the row cannot be deleted. That is decided at the end of a
+  statement, so it can delete both sides at once. `RESTRICT` means the same here as `NO ACTION`; some other
+  databases refuse such a statement with `RESTRICT`.
+- References are always to the whole primary key of a table with fixed columns. The columns that refer get an index, so
+  that deleting stays quick.
+- A table that others refer to cannot be dropped or renamed before those references are gone.
+- The rules hold in both languages, for imports, and in the whole cluster. A new rule is refused if a row that is there
+  already breaks it.
+- `ALTER TABLE ... DROP CONSTRAINT` needs the name of a rule. Without `CONSTRAINT`, a rule gets one such as `check_age`
+  or `link_author`. geeth navigator shows them under Structure.
+- Rows can refer to others only as long as jobs do not replace the whole table, so `SAVE TO` such a table is
+  refused.
 
 ## Document queries
 
@@ -308,7 +388,7 @@ another database, write `db.shop.orders.find({})`.
 | Indexes | `createIndex`, `dropIndex`, `getIndexes` |
 | Filters | `$eq $ne $gt $gte $lt $lte $in $nin $exists $not $and $or $nor $all $size $elemMatch $like $regex $options $type $mod $expr` |
 | Changes | `$set $setOnInsert $unset $inc $mul $min $max $push $addToSet $pull $pullAll $pop $rename $currentDate`, and `$each $position $sort $slice` inside of `$push` |
-| Stages | `$match $group $sort $project $addFields $set $unset $skip $limit $unwind $count $sortByCount $bucket $sample $replaceRoot $replaceWith $setWindowFields $lookup $unionWith $facet $merge $out` |
+| Stages | `$match $group $sort $project $addFields $set $unset $skip $limit $unwind $count $sortByCount $bucket $sample $replaceRoot $replaceWith $setWindowFields $lookup $graphLookup $unionWith $facet $merge $out` |
 | Groups | `$sum $avg $min $max $count $first $last $push $addToSet $mergeObjects $stdDevPop $stdDevSamp` |
 
 Calculations, in `$project`, `$addFields`, `$group`, `$expr` and so on:
@@ -340,7 +420,7 @@ This is modelled on MongoDB, with some differences:
 - There can be one `$facet` in a pipeline, and none inside of another stage.
 - Changes cannot use the place of an element that the filter found (`items.$`), or `arrayFilters`. Use a
   [list of stages](#changing-with-calculations) with `$map`.
-- Not supported yet: `$graphLookup`, `$bucketAuto`, `$geoNear`, and windows measured in time.
+- Not supported yet: `$bucketAuto`, `$geoNear`, and windows measured in time.
 
 These queries also work on tables.
 
@@ -388,6 +468,29 @@ db.orders.aggregate([
   {$facet: {page: [{$sort: {total: -1}}, {$limit: 10}], all: [{$count: 'n'}]}}
 ])
 ```
+
+### Following links
+
+`$graphLookup` goes on from what it finds, as [`WITH RECURSIVE`](#queries-that-use-themselves) does in SQL. This finds
+everybody above each person:
+
+```js
+db.staff.aggregate([
+  {$graphLookup: {
+    from: 'staff',
+    startWith: '$boss',
+    connectFromField: 'boss',
+    connectToField: '_id',
+    as: 'above',
+    maxDepth: 5,
+    depthField: 'steps'
+  }}
+])
+```
+
+It starts with the records whose `connectToField` is `startWith`. The `connectFromField` of those leads to the next
+ones. Each record is found once, so circles come to an end, and the nearest come first. `restrictSearchWithMatch` is a
+filter for all of them. An index on `connectToField` makes it quick; the key needs none.
 
 ### Looking at the documents around
 
@@ -464,7 +567,11 @@ db.orders.dropIndex('by_state')
   array is refused.
 - If an index would lead to too many records, geethdb reads the whole collection instead, which is quicker
   then.
-- Results are the same with and without an index, and in the same order. Sorting does not use indexes yet.
+- Results are the same with and without an index, and in the same order.
+- With a `LIMIT`, sorting uses an index as well: `ORDER BY at DESC LIMIT 10` takes the ten newest records from the end
+  of an index on `at`, or of the key, without reading the others. If there is a condition with `=`, put its field in
+  front of the one to sort by, as in an index on `(user_id, at)`. All fields have to go in the same direction. Sorting
+  documents by `_id`, or by a field inside of another one, still reads everything.
 - `EXPLAIN SELECT ...` and `db.orders.find({...}).explain()` name the index that is used.
 - Every index makes writing slower and takes space. While an index is being built, writers of the collection's
   shards wait.
