@@ -135,7 +135,8 @@ in Node. Browsers cannot check fingerprints, so there the server needs a certifi
 client is made with `new Client('https://db.example.com:8401', token)`. A page from another address than the
 server's own still cannot use it.
 
-People can sign in with a password. This lasts for 12 hours and only counts at the server that has answered:
+People can sign in with a password. This counts at all servers in the line, for up to a week and until 12 hours have
+passed without a request:
 
 ```ts
 const db = await Client.signIn('geethdb://HOST:8401/FINGERPRINT', 'ada', password);

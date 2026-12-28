@@ -52,7 +52,8 @@ and comes with geeth navigator, an app in the browser to look at your data and w
 ## Before you rely on it
 
 geethdb is young. It is tested in a simulator that stops it at every step, by killing real programs, and by comparing
-its answers with those of SQLite. It has not been through a real power cut, replicas and clusters have not run on
-several real computers yet, and no expert from outside has checked its security. **Do not keep the only copy of anything
+its answers with those of SQLite. Virtual computers have [lost their power](drive-test.md#what-was-tested-already) while
+it was writing. It has not been through a power cut of a real computer, replicas and clusters have not run on several
+real computers yet, and no expert from outside has checked its security. **Do not keep the only copy of anything
 important in it.** [`geethdb export`](files.md) writes one that you can read without geethdb. Each guide ends with the
 limits of its part.

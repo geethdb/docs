@@ -28,8 +28,9 @@ tar -xzf geethdb-linux-x64.tar.gz
 This makes a folder such as `geethdb-0.1.0` with the program in it. Put the folder where it can stay, and add it to your
 `PATH`. Until then, type `.\geethdb.exe` on Windows and `./geethdb` elsewhere in that folder, instead of `geethdb`.
 
-- **Windows does not know the publisher yet.** If it says that it protected your PC, choose *More info* and then *Run
-  anyway*.
+- **The program is not signed yet,** so Windows does not know who has made it. If you have loaded it with a browser and
+  Windows says that it protected your PC, compare the checksum as below. If it is the same, choose *More info* and then
+  *Run anyway*. Windows usually does not ask about files that `curl.exe` has loaded.
 - **A Mac refuses files from the browser** if Apple does not know them. `xattr -d com.apple.quarantine geethdb` in the
   folder allows this one. Files that `curl` has loaded do not need it.
 - **Linux** needs glibc 2.28 or later, which every common one has had since 2019. Alpine Linux does not have it.

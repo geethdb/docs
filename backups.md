@@ -183,5 +183,5 @@ everybody read it who has the folder. For a database that is not encrypted, `--e
   whole folder with another program.
 - It cannot go back in place. You always get a new database.
 - This was tested in a simulator that stops at every step and damages files, and with real programs on one computer. It
-  has not been through a real power cut or a drive that really broke. Try a restore of your own now and then, and
-  [test the drive](drive-test.md).
+  has not been through a power cut of a real computer or a drive that really broke. Try a restore of your own now and
+  then, and [test the drive](drive-test.md).

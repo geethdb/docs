@@ -39,6 +39,16 @@ battery, so use the button. Start it again and give the same command once more. 
 Do this in a network that you trust. What goes over it is not encrypted, but it is nothing more than how many changes
 were made.
 
+## What was tested already
+
+The same test ran in virtual computers with a real Linux, on the file systems ext4 and xfs. Their drives kept what was
+written in a memory of their own until they were told to save it, as real ones do. The power failed 240 times in the
+middle of writing. Any part of what was not saved was lost, in any order. All 186,000 changes that geethdb had confirmed
+were still there. A drive that only says that it has saved something was found out every time.
+
+That shows that geethdb tells the drive in time. It does not show whether your drive does what it is told, and it says
+nothing about Windows and Mac. For that, there is this test.
+
 ## What the result means
 
 - **`PASSED`** means that this cut has done no harm. The next one hits another moment, so do it five or ten times.

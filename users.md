@@ -41,8 +41,12 @@ anybody having to learn a new password.
 `geethdb --server geethdb://HOST:8401/FINGERPRINT --as ada users password`. The old one is needed for that. If somebody
 has forgotten theirs, an admin gives them a new one.
 
-Signing in lasts for 12 hours, and ends earlier if the password changes, if the user is switched off or if the server
-stops.
+Whoever goes on working stays signed in for up to a week. After 12 hours without a request it ends, and earlier if you
+sign out, if the password changes or if the user is switched off. A page of Navigator that stays open can count as
+working, so sign out when you leave a computer that others use.
+
+It counts at every server of a replica set or a cluster, and a server can stop or start again without anybody having to
+sign in again.
 
 ## Root and the admins
 
@@ -176,7 +180,7 @@ of `ada`. Each has the time, the user, the address and what it was about. Reques
 - **In a cluster,** the users of group 1 count for all groups. When a group joins, its own users end. A change
   reaches the other groups at once, or as soon as they can be reached again.
 - **Backups** have the users in them. Restoring an old one brings back users that were removed since, and tokens that
-  were replaced. The same goes for devices. Look at `geethdb users` and `geethdb devices` afterwards. `geethdb load`
+  were replaced. The same goes for devices, and for whoever was signed in then, if that is less than 12 hours ago. Look at `geethdb users` and `geethdb devices` afterwards. `geethdb load`
   only takes the records.
 
 ## How passwords are protected
@@ -191,8 +195,11 @@ of `ada`. Each has the time, the user, the address and what it was about. Reques
 
 ## Limits
 
-- **Signing in counts for one server.** With several members, the clients stay with the one that has answered. If it
-  stops, sign in again. Tokens work with all of them.
+- **While the server that keeps the users cannot be reached** (the primary, or group 1 of a cluster), signing in counts
+  only at the server that has answered, and until that one stops. That is enough to look what is wrong.
+- **Signing out then** ends it at once at the server that you ask. geethdb says that the others do not know yet, and this
+  server goes on trying to tell them until it stops. If somebody else may have the token, change the password.
+- **In a cluster,** the other groups hear of somebody who has signed in or out about a second later.
 - Whoever was an admin before there was root still is one, but can no longer change other admins.
 - All members of a replica set and all groups of a cluster need a version that knows passwords. An older one would let
   in users that are switched off.

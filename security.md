@@ -70,8 +70,9 @@ These places are worth attacking first, because they were written for geethdb or
    fingerprints. A mistake there opens everything.
 3. **The certificates** are written byte by byte in the same file, without a package for it.
 4. **The first question of a stranger** with an invitation (`peer.rs`, `members.rs`, `tunnel.rs`).
-5. **Signing in with a password** (`sessions.rs`). It is the only request without a token. Can it tell which users
-   exist, keep others from signing in, or keep the server busy?
+5. **Signing in with a password** (`sessions.rs`, `users.rs`). A hash of each token is kept with the users, so that it
+   counts at every server. Does it end everywhere when it should? Signing in is the only request without a token. Can it
+   tell which users exist, keep others from signing in, or keep the server busy?
 6. **What follows a sign-in:** SQL, document queries, regular expressions, jobs and BSON. Any user can send these, and
    they must neither get around the rights nor use up the memory.
 7. **The nonces** of AES-GCM are random and 96 bits long, with a key for each file. Is a file ever written so often that
