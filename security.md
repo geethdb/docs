@@ -17,7 +17,9 @@ Otherwise open an issue that only says that you have found something, without an
 |---|---|
 | Somebody who reads the network | see or change anything between computers |
 | Somebody who can reach the ports | use anything without a token, or make the server fail or stop. With `--devices-only`, get past the TLS greeting |
-| A user with a token | read or change what their rights do not cover, or learn that it exists |
+| A user with a token or a password | read or change what their rights do not cover, or learn that it exists |
+| An admin | change root or other admins, or let another server join |
+| Somebody who guesses passwords | try more than a few in ten minutes, or find out which names exist |
 | A program on an invited device | more than anybody else without a token |
 | Somebody with a copy of the database folder, the backups or the drive | read them. They do see names, sizes and times of files |
 | Somebody who can write to the database folder, but not to that of the keys | change, swap or shorten files unnoticed, or put back an older copy, up to a second or two before the end |
@@ -44,6 +46,8 @@ It does **not** protect against:
 | Invitations | a random secret, valid once and for one hour. The server keeps its SHA-256 | `door.rs`, `devices.rs` |
 | Devices | a certificate on the side of the client, checked during the handshake | `devices.rs`, `tunnel.rs`, `secure.rs` |
 | Users | random tokens. The database keeps their SHA-256 | `users.rs`, `access.rs` |
+| Passwords of users | PBKDF2-HMAC-SHA512, 300,000 rounds, a salt for each. One check at a time, and limits for each address and name | `password.rs`, `sessions.rs` |
+| Who may change whom | one place for the command line, SQL and Navigator | `users.rs` |
 | Rights | checked where a query opens a collection, so that no kind of query gets around it | `libs/query/src/rights.rs`, `access.rs` |
 | Requests | an HTTP parser of its own that only knows what geethdb needs and refuses the rest. `Host` and `Origin` are checked | `http.rs`, `lib.rs` |
 | Files | AES-256-GCM with a key for each file, from HKDF-SHA256 with the main key, a random salt and the name | `libs/seal/src/file.rs`, `key.rs` |
@@ -66,16 +70,18 @@ These places are worth attacking first, because they were written for geethdb or
    fingerprints. A mistake there opens everything.
 3. **The certificates** are written byte by byte in the same file, without a package for it.
 4. **The first question of a stranger** with an invitation (`peer.rs`, `members.rs`, `tunnel.rs`).
-5. **What follows a sign-in:** SQL, document queries, regular expressions, jobs and BSON. Any user can send these, and
+5. **Signing in with a password** (`sessions.rs`). It is the only request without a token. Can it tell which users
+   exist, keep others from signing in, or keep the server busy?
+6. **What follows a sign-in:** SQL, document queries, regular expressions, jobs and BSON. Any user can send these, and
    they must neither get around the rights nor use up the memory.
-6. **The nonces** of AES-GCM are random and 96 bits long, with a key for each file. Is a file ever written so often that
+7. **The nonces** of AES-GCM are random and 96 bits long, with a key for each file. Is a file ever written so often that
    this is not enough?
-7. **The numbers against older copies** are written every second. Whoever puts back a copy from the last second is not
+8. **The numbers against older copies** are written every second. Whoever puts back a copy from the last second is not
    noticed by them. The [witness](witness.md) hears from the database itself how far it is, and a database that cannot
    reach its witness only warns.
-8. **PowerShell** encrypts the keys with DPAPI and reads the password on Windows, because geethdb has no `unsafe` code.
+9. **PowerShell** encrypts the keys with DPAPI and reads the password on Windows, because geethdb has no `unsafe` code.
    The secrets go through pipes, not through the command line.
-9. **`geethdb service install`** runs as an administrator, and nobody has tried it on a real computer yet. Can another
+10. **`geethdb service install`** runs as an administrator, and nobody has tried it on a real computer yet. Can another
    user of the computer change what it copies or starts? The user `LOCAL SERVICE` also has some services of Windows.
 
 ## What was tried already

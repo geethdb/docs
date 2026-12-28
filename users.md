@@ -5,13 +5,16 @@ them can only do what it has to, and you can shut one out without the others not
 
 ## Let someone in
 
+People sign in with a name and a password, and programs have a token.
+
 ```
-geethdb users add ada write shop.*
+geethdb users add ada write shop.* --password
 geethdb users add reports read --days 90
 ```
 
-The first line makes a user `ada` who can change the records of the database `shop`. The second one makes a user for a
-program that reads everything, whose token ends after 90 days. Each command shows a line like this:
+The first line makes a user `ada` who can change the records of the database `shop`, and asks for a password. It needs
+12 characters or more; four or five words are good. The second line makes a user for a program that reads everything,
+whose token ends after 90 days. It shows a line like this:
 
 ```
 geethdb://TOKEN@HOST:8401/FINGERPRINT
@@ -20,7 +23,49 @@ geethdb://TOKEN@HOST:8401/FINGERPRINT
 It goes into programs, into `geethdb --server` and into the sign-in page of geeth navigator. **Copy it at once and send
 it like a password.** The database only keeps a hash of the token, so nobody can show it again.
 
-In Navigator, admins do all of this under Users.
+In Navigator, admins do all of this under Users. A user can have both, a password and tokens.
+
+## Sign in with a password
+
+| Where | How |
+|---|---|
+| geeth navigator | open its address and enter the name and the password |
+| `geethdb` | `geethdb --server geethdb://HOST:8401/FINGERPRINT --as ada shell` |
+| a program | `Client.signIn` in TypeScript, `Client.sign_in` in Python, `Client::sign_in` in Rust |
+
+`geethdb` asks for the password, and signs out at the end. For scripts, the variables `GEETHDB_USER` and
+`GEETHDB_USER_PASSWORD` can have the name and the password, but a token is better there: you can replace it without
+anybody having to learn a new password.
+
+**Change your own password** in Navigator at the top, or with
+`geethdb --server geethdb://HOST:8401/FINGERPRINT --as ada users password`. The old one is needed for that. If somebody
+has forgotten theirs, an admin gives them a new one.
+
+Signing in lasts for 12 hours, and ends earlier if the password changes, if the user is switched off or if the server
+stops.
+
+## Root and the admins
+
+An admin can do nearly everything, but not decide who else is an admin. That is up to **root**, a user above all
+admins. A new database has none. Only its owner can make root, on the computer of the server:
+
+```
+geethdb root
+```
+
+This asks for a password. The same command gives root another one if it was forgotten.
+
+| Who | Can change |
+|---|---|
+| the owner, on the computer of the server | everybody |
+| root | everybody but the owner and root. Its own password it changes like everybody else |
+| an admin | users who are no admins, and the admin's own token and password |
+
+- **Nobody but the owner** can remove root, give it a password without knowing the old one, or make another one. Root
+  cannot be switched off and has no tokens, so the way in is always the password.
+- **Only root and the owner** can let another server join a [replica set](replicas.md) or a [cluster](cluster.md),
+  because it gets a copy of the data and of all users.
+- Use root only for this, and an ordinary user for daily work.
 
 ## What the levels allow
 
@@ -29,7 +74,7 @@ In Navigator, admins do all of this under Users.
 | `read` | reading records, searching, asking, running jobs |
 | `write` | also adding, changing and deleting records |
 | `manage` | also creating, changing and dropping collections, tables, indexes and caches, and saving the results of jobs |
-| `admin` | everything, also users, members and groups |
+| `admin` | everything, also users who are no admins, and members and groups that are there already |
 
 Behind the level come the collections it is for:
 
@@ -47,15 +92,45 @@ What someone may not read does not turn up for them: not in lists, and errors do
 
 | Command | |
 |---|---|
-| `geethdb users` | show the users, what they may do and until when their tokens are valid |
+| `geethdb users` | show the users, what they may do, whether they have a password and until when their tokens are valid |
 | `geethdb users grant ada read reports` | give another right, or change the level of one |
 | `geethdb users revoke ada reports` | take this right away; without a collection, all of them |
+| `geethdb users password ada` | give a new password; whoever was signed in with the old one is out |
+| `geethdb users disable ada` | switch the user off. Nothing is lost, and nobody gets in as `ada` |
+| `geethdb users enable ada` | switch the user on again, with the same rights, tokens and password |
 | `geethdb users token ada` | make a new token; the old one ends at once |
 | `geethdb users token ada --keep` | make another one, while the old ones stay valid. A user can have 8 |
 | `geethdb users remove ada` | shut the user out |
 
 To change the token of a program without a break, make a new one with `--keep`, put it into the program, and make a
 last one without `--keep` later, or let the old one end by itself with `--days`.
+
+## In SQL
+
+The same is possible in the shell, on the query page of Navigator and from programs:
+
+```sql
+CREATE USER ada PASSWORD 'four words are good';
+GRANT WRITE ON shop.* TO ada;
+GRANT READ ON reports TO ada;
+ALTER USER ada DISABLE;
+SHOW USERS;
+```
+
+| Statement | |
+|---|---|
+| `CREATE USER ada PASSWORD '…'` | a user who signs in with a password, without any rights yet |
+| `CREATE USER reports DAYS 90` | a user with a token, and the answer shows it. Without `DAYS`, it does not end |
+| `ALTER USER ada PASSWORD '…'` | a new password. Also `ENABLE` and `DISABLE` |
+| `GRANT READ ON a, shop.* TO ada` | also `WRITE` and `MANAGE`. Without `ON`, it is for everything. `GRANT ADMIN TO ada` |
+| `REVOKE ALL ON a FROM ada` | takes this right away; without `ON`, all of them |
+| `DROP USER ada` | shuts the user out |
+| `SHOW USERS` | the users and their rights |
+
+- The same people as above may use them. Root can only be made with `geethdb root`.
+- They cannot stand together with other statements in one text, so they cannot be part of a transaction either.
+- A program should send a password as a [parameter](server.md#parameters): `ALTER USER ada PASSWORD $new`. The journal
+  never has it, but the history of a shell could.
 
 ## The owner
 
@@ -84,7 +159,8 @@ of `ada`. Each has the time, the user, the address and what it was about. Reques
 - **Nobody can change it unnoticed who only has the folder.** In an [encrypted database](encryption.md), each line is
   encrypted and builds on the one before it. If lines were removed or changed, or if the end was cut off,
   `geethdb journal` says which are missing.
-- **Wrong tokens** are counted and written down once a minute at most.
+- **Wrong tokens and passwords** are counted and written down once a minute at most. Signing in and out is written down
+  each time. A password is never in it.
 - **Each server has its own,** in the files `JOURNAL` and `JOURNAL.1` to `JOURNAL.7` in the folder of the database. The
   one that does the work writes the line, so with replicas that is mostly the primary. The oldest file goes
   when there are eight of 32 MB.
@@ -103,7 +179,23 @@ of `ada`. Each has the time, the user, the address and what it was about. Reques
   were replaced. The same goes for devices. Look at `geethdb users` and `geethdb devices` afterwards. `geethdb load`
   only takes the records.
 
+## How passwords are protected
+
+- The database only keeps a hash of each: PBKDF2-HMAC-SHA512 with 300,000 rounds and a salt of its own.
+- After 10 wrong passwords from one address within ten minutes, that address has to wait. The same goes for a name after
+  50 of them, except at addresses from which this user has signed in before. So strangers elsewhere cannot shut
+  anybody out.
+- The answer is the same, and takes as long, whether the name is wrong, the password is wrong or the user is off.
+- From other computers, a password only travels over the encrypted connection, after the server has proved who it is.
+  A browser needs a certificate that it trusts for this, or [an invited computer](devices.md).
+
 ## Limits
+
+- **Signing in counts for one server.** With several members, the clients stay with the one that has answered. If it
+  stops, sign in again. Tokens work with all of them.
+- Whoever was an admin before there was root still is one, but can no longer change other admins.
+- All members of a replica set and all groups of a cluster need a version that knows passwords. An older one would let
+  in users that are switched off.
 
 - Rights are for whole collections, not for single records or fields.
 - A query that has begun goes on if the right is taken away meanwhile. The next one is refused.

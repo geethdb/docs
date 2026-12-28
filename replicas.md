@@ -27,7 +27,7 @@ geethdb serve --listen 0.0.0.0 --join geethdb-join://...
 ```
 
 Do the same for the third one. **An invitation is for one member** and ends after an hour. Whoever has it gets a copy
-of all data, so send it like a password. Once a member is in, it does not need the invitation any more: the same line
+of all data, so send it like a password. Only the owner and [root](users.md#root-and-the-admins) can make one. Once a member is in, it does not need the invitation any more: the same line
 can start it every time, and so can `geethdb serve --listen 0.0.0.0`.
 
 To try it on one computer, give each member two ports of its own. This uses four windows, the last one for

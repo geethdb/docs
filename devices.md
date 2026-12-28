@@ -18,7 +18,7 @@ On the server:
 
 ```
 geethdb devices add laptop
-geethdb users add ada write
+geethdb users add ada write --password
 ```
 
 The first line shows a command to run on the laptop. The second one makes a [user](users.md) for the person who works
@@ -44,9 +44,9 @@ While it runs, the laptop has the address `127.0.0.1:8401`, which leads to the s
 
 | For | Use |
 |---|---|
-| a browser | `http://127.0.0.1:8401/`, which shows geeth navigator. Sign in with the token of the user |
+| a browser | `http://127.0.0.1:8401/`, which shows geeth navigator. Sign in with the name and the password of the user |
 | your programs | `geethdb://TOKEN@127.0.0.1:8401` |
-| commands | `geethdb --server geethdb://TOKEN@127.0.0.1:8401 query "SELECT ..."` |
+| commands | `geethdb --server geethdb://127.0.0.1:8401 --as ada query "SELECT ..."` |
 
 If the laptop has a geethdb server of its own, that port is taken. `geethdb connect --port 8501` uses another one.
 
@@ -109,7 +109,7 @@ unknown servers get as far as showing it, and no further.
   attack, but it does not replace such a check.
 - Somebody with many computers can keep a server busy, so that new connections have to wait. `--allow` helps, and so
   does a firewall in front of it.
-- Every program on the invited computer can use the way to the server. It still needs the token of a user.
+- Every program on the invited computer can use the way to the server. It still needs a user.
 - After a request to a server that is gone, `geethdb connect` can take some seconds to go on with another one.
 - A server that was removed from a replica set while it was not running is not told so with `--devices-only`. It just
   cannot connect any more.

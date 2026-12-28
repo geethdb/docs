@@ -24,7 +24,8 @@ second one with the line that the invitation shows:
 geethdb cluster add geethdb-join://...
 ```
 
-An invitation works once and ends after an hour. A part of the records moves over right away, while everything can be
+Only the owner and [root](users.md#root-and-the-admins) can invite and add a group. An invitation works once and ends
+after an hour. A part of the records moves over right away, while everything can be
 used. `geethdb cluster` shows how far it is. geeth navigator does the same under Cluster.
 
 To try it on one computer, give the second server two ports of its own:

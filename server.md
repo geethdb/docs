@@ -23,8 +23,8 @@ computers. To get a new one, stop the server, delete the file and start it again
 key of the database has a [password](encryption.md#a-password-for-the-key), the second line is only the word `password`,
 and programs on this computer need a user, too.
 
-**Everybody else needs a user** with a name, rights and a token of its own. [Users and their rights](users.md)
-tells how to make one:
+**Everybody else needs a user** with a name, rights and a token or a password of its own.
+[Users and their rights](users.md) tells how to make one:
 
 ```
 geethdb users add ada write shop.*
@@ -55,7 +55,13 @@ geethdb --server geethdb://... query "SELECT * FROM shop.orders"
 With the variable `GEETHDB_SERVER`, you need not repeat the address. `backup`, `backups` and `stop` only work on
 the computer of the server.
 
-In a browser, open the address of Navigator and paste the line, or only the token.
+In a browser, open the address of Navigator and sign in with a name and a password, or paste the line.
+
+[Users with a password](users.md#sign-in-with-a-password) leave the token out and say who they are:
+
+```
+geethdb --server geethdb://HOST:8401/FINGERPRINT --as ada shell
+```
 
 **A browser warns** when it opens Navigator from another computer, because nobody it knows vouches for the
 certificate. Look at the certificate in the warning, and go on only if its SHA-256 fingerprint is the one that
@@ -99,7 +105,8 @@ seconds.
 
 ## From TypeScript or JavaScript
 
-The file `clients/geethdb.ts` in the [download](getting-started.md#install) is all you need. It has no dependencies. It runs in browsers and in Node; it is tested with version 26.
+The file `clients/geethdb.ts` in the [download](getting-started.md#install) is all you need. It has no dependencies.
+It runs in browsers and in Node; it is tested with version 26.
 
 ```ts
 import { readFileSync } from 'node:fs';
@@ -128,10 +135,18 @@ in Node. Browsers cannot check fingerprints, so there the server needs a certifi
 client is made with `new Client('https://db.example.com:8401', token)`. A page from another address than the
 server's own still cannot use it.
 
+People can sign in with a password. This lasts for 12 hours and only counts at the server that has answered:
+
+```ts
+const db = await Client.signIn('geethdb://HOST:8401/FINGERPRINT', 'ada', password);
+await db.query('SELECT 1');
+await db.signOut();
+```
+
 ## From Python
 
-The file `clients/geethdb.py` in the [download](getting-started.md#install) is all you need. It has no dependencies and is
-for Python 3.10 and later. It is tested with 3.11.
+The file `clients/geethdb.py` in the [download](getting-started.md#install) is all you need. It has no dependencies
+and is for Python 3.10 and later. It is tested with 3.11.
 
 ```python
 from decimal import Decimal
@@ -150,7 +165,9 @@ Errors are of the class `GeethdbError`, with a `code` from the list below.
 
 Decimal numbers are of Python's type `Decimal`. Times come as the class `Time`, because Python's `datetime` has
 no nanoseconds; `.datetime()` makes one. A `datetime` with a time zone can be sent as it is. On another computer,
-use `Client.open('geethdb://...')`.
+use `Client.open('geethdb://...')`, or
+`Client.sign_in('geethdb://HOST:8401/FINGERPRINT', 'ada', password)` for
+people with a password, and `db.sign_out()` at the end.
 
 ## From Rust
 
@@ -165,7 +182,8 @@ let params = Object::new().with("least", 4);
 let answers = db.query("SELECT name, balance FROM users WHERE balance > $least", &params)?;
 ```
 
-A client is for one thread. Use one in each. On another computer, use `Client::open("geethdb://...")`.
+A client is for one thread. Use one in each. On another computer, use `Client::open("geethdb://...")`, or
+`Client::sign_in("geethdb://HOST:8401/FINGERPRINT", "ada", password)` for people with a password.
 
 ## Monitoring your programs
 
@@ -250,15 +268,18 @@ next one before it says so, and also if a member is stopping or cut off from the
 ## For clients in other languages
 
 The server speaks HTTP/1.1. Every request is a `POST` to `/v1/` and one of the names below, with the token in the header
-`Authorization: Bearer …`. Bodies and answers are BSON, with the types that [How geethdb stores data](storage-format.md)
-lists. The file `clients/values.txt` in the download has sample
-documents as bytes and as text to test with.
+`Authorization: Bearer …`. Bodies and answers are BSON, with the types that
+[How geethdb stores data](storage-format.md) lists. The file `clients/values.txt` in the download has sample documents
+as bytes and as text to test with.
 
 | Request | Fields | Answer |
 |---|---|---|
 | `query` | `text`, `params`, `limit` (rows for each statement), `read_only`, `here` (answer from this member's own copy) | several documents, see below |
 | `edit` | `collection`, `old`, and `new` or `new_text` | `kind`: `done`, `gone`, or `changed` with the record as it is `now` |
-| `status` | | `you` (`admin`, and for users `name` and `rights`), version, and the collections that you may read with their columns and indexes. Admins also get folder, shards, `encrypted` (whether the database is) and `backups`: `on`, `folder`, `keep_seconds`, `since`, `last`, `trouble`, `same_drive`, `encrypted` and `everywhere`. In a cluster also `group`, the one whose shards these are, `groups`, how many there are, and a `hint` if the numbers are not exact |
+| `sign-in` | `name`, `password`. The only request without a token, with 4 KB at most | `token`, `name` and `until`. The token is only for this server |
+| `sign-out` | | `kind`: `done`. The token from `sign-in` has ended |
+| `account` | `what`: `password`, `old`, `new` | `kind`: `done`. The user's own password has changed, and all that was signed in with the old one has ended |
+| `status` | | `you` (`admin`, `root`, `password`, and for users `name` and `rights`), version, and the collections that you may read with their columns and indexes. Admins also get folder, shards, `encrypted` (whether the database is) and `backups`: `on`, `folder`, `keep_seconds`, `since`, `last`, `trouble`, `same_drive`, `encrypted` and `everywhere`. In a cluster also `group`, the one whose shards these are, `groups`, how many there are, and a `hint` if the numbers are not exact |
 | `apm` | `seconds` | how long the work of the last seconds took, in nanoseconds |
 | `measure` | `app`, and `work`, a list like `[['GET /orders', 1500000, false, 'more about it']]` with nanoseconds and whether it failed | `kind`: `done` |
 | `apps` | `seconds` | `apps`: what each program that sent measurements did in the last seconds |
@@ -270,8 +291,8 @@ documents as bytes and as text to test with.
 | `cluster` | | `groups`, a list with `id`, `address`, `slots` (its part of 65,536), `home`, `leaving`, `records`, `bytes`, `clean` (nothing is left of what has moved away), `arriving`, `moving` and `trouble`; `id` of the group that was asked; `link` for programs. The list is empty if there is no cluster |
 | `cluster` | `what`: `add`, `link`, an invitation | `kind`: `done`, `id` |
 | `cluster` | `what`: `remove`, `id` | `kind`: `done`, `id` |
-| `users` | | `users`, a list with `name`, `rights` such as `{'shop.*': 'write', '*': 'read'}`, and `tokens`, each with `made`, `valid` and `until` |
-| `users` | `what`: `add`, `grant`, `revoke`, `token` or `remove`; `name`; `level`, `collections`, `days`, `keep` | `kind`: `done`, `name`; for a new token also `token` and `link` |
+| `users` | | `users`, a list with `name`, `rights` such as `{'shop.*': 'write', '*': 'read'}`, `tokens`, each with `made`, `valid` and `until`, and `password`, `disabled` and `root`, which are true or false |
+| `users` | `what`: `add`, `grant`, `revoke`, `token`, `password`, `disable`, `enable`, `remove` or `root`; `name`; `level`, `collections`, `days`, `keep`, `password`. `add` with a `password` makes no token, and with the `level` `none` gives no right | `kind`: `done`, `name`; for a new token also `token` and `link` |
 | `devices` | | `devices`, a list with `name`, `made`, and `until` for an invitation that nobody has used yet |
 | `devices` | `what`: `add` or `remove`; `name` | `kind`: `done`, `name`; for a new one also `link`, the invitation |
 | `backups` | `what`: `to`, `folder`, and if you like `keep_seconds`, `key` or `unencrypted`; or `what`: `off` | for all servers: `kind`: `done`, and the `key`. Only on the computer of the server |
@@ -287,7 +308,8 @@ documents as bytes and as text to test with.
 A member of a replica set that is not the primary passes requests on, except for `ping`, queries with `here` and
 commands about the member itself.
 
-`members`, `cluster`, `users`, `devices`, `backups` and `load` are only for admins, `apm` and `apps` for those who may
+`members`, `cluster`, `users`, `devices`, `backups` and `load` are only for admins, `what`: `invite` or `add` for
+`members` and `cluster` only for root and the owner, `apm` and `apps` for those who may
 read everything, and `measure` for those who may write something. `witness` with `what` is for admins, and without it
 for all users but the owner. `export` and `import` look at the rights for the collection. In `command`, others can use
 `query`, `put`, `get`, `del`, `list`, `collections`, `create` and `drop`.
@@ -318,7 +340,7 @@ If the whole request fails, the status is 400 or higher, and the answer is a sin
 | `not_found`, `exists` | there is no such collection or index; there already is such a record, collection or index, or a [unique index](queries.md#unique-indexes) has the value |
 | `unreachable` | a group of the cluster cannot be reached, and the request needs it; nothing was done |
 | `busy` | others changed the same records again and again, or the cluster was changing; nothing was done, so try again |
-| `no_access` | the token is missing, wrong or has ended, or the owner's token came from another computer (status 401) |
+| `no_access` | the token is missing, wrong or has ended, the name and the password do not fit together, or the owner's token came from another computer (status 401) |
 | `not_allowed` | the user does not have the right for this; nothing was done |
 | `in_use`, `io`, `damaged` | another program has the files, the drive failed, a file is damaged |
 | `stopped` | a shard takes no more changes after an earlier failure of the drive |
