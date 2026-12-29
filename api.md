@@ -91,7 +91,8 @@ curl http://127.0.0.1:8401/v1/query \
   `{"$numberDecimal": "4.20"}` or `{"$vector": [0.5, 1]}`. You can send them the same way.
 - If a statement fails, the status is 400 and the answer has `code` and `message`, with the `results` of those before it.
   [All codes](server.md#for-clients-in-other-languages) are the same as in BSON.
-- A user signs in with `/v1/sign-in` and `{"name": "ada", "password": "…"}`, and gets a `token`.
+- A user signs in with `/v1/sign-in` and `{"name": "ada", "password": "…"}`, and gets a `token`. If the answer has the
+  code `code_needed`, send a `code` from the [app of the user](users.md#a-code-from-your-phone) as well.
 - JavaScript rounds whole numbers beyond 2^53 when it reads JSON. BSON does not have this problem.
 - An answer in JSON can have 64 MB. BSON is smaller, quicker, and can have more.
 

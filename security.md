@@ -47,6 +47,8 @@ It does **not** protect against:
 | Devices | a certificate on the side of the client, checked during the handshake | `devices.rs`, `tunnel.rs`, `secure.rs` |
 | Users | random tokens. The database keeps their SHA-256 | `users.rs`, `access.rs` |
 | Passwords of users | PBKDF2-HMAC-SHA512, 300,000 rounds, a salt for each. One check at a time, and limits for each address and name | `password.rs`, `sessions.rs` |
+| Codes from a phone | RFC 6238 with HMAC-SHA1 and 160 random bits, one step of 30 seconds before and after. Each code and each of the 8 spare ones counts once, decided by the server that keeps the users. A wrong one counts like a wrong password | `code.rs`, `qr.rs`, `users.rs` |
+| Limits of users | addresses, invited devices and an end, checked for every request | `users.rs`, `lib.rs` |
 | Who may change whom | one place for the command line, SQL and Navigator | `users.rs` |
 | Rights | checked where a query opens a collection, so that no kind of query gets around it | `libs/query/src/rights.rs`, `access.rs` |
 | Requests | an HTTP parser of its own that only knows what geethdb needs and refuses the rest. `Host` and `Origin` are checked | `http.rs`, `lib.rs` |
@@ -76,7 +78,8 @@ These places are worth attacking first, because they were written for geethdb or
 5. **The first question of a stranger** with an invitation (`peer.rs`, `members.rs`, `tunnel.rs`).
 6. **Signing in with a password** (`sessions.rs`, `users.rs`). A hash of each token is kept with the users, so that it
    counts at every server. Does it end everywhere when it should? Signing in is the only request without a token. Can it
-   tell which users exist, keep others from signing in, or keep the server busy?
+   tell which users exist, keep others from signing in, or keep the server busy? Can a code count twice, or can
+   somebody get around one, or around having to choose a password first (`account.rs`)?
 7. **What follows a sign-in:** SQL, document queries, regular expressions, jobs and BSON. Any user can send these, and
    they must neither get around the rights nor use up the memory.
 8. **The nonces** of AES-GCM are random and 96 bits long, with a key for each file. Is a file ever written so often that

@@ -155,6 +155,9 @@ await db.query('SELECT 1');
 await db.signOut();
 ```
 
+If the user needs a [code](users.md#a-code-from-your-phone), the error has the `code` `code_needed`. Then ask for it and
+sign in with `{ code }` as the last argument. Python takes `code=`, and Rust has `Client::sign_in_with`.
+
 ## From Python
 
 The file `clients/geethdb.py` in the [download](getting-started.md#install) is all you need. It has no dependencies
@@ -289,9 +292,13 @@ as bytes and as text to test with.
 |---|---|---|
 | `query` | `text`, `params`, `limit` (rows for each statement), `read_only`, `database` (names without one belong to it), `here` (answer from this member's own copy) | several documents, see below |
 | `edit` | `collection`, `old`, and `new` or `new_text` | `kind`: `done`, `gone`, or `changed` with the record as it is `now` |
-| `sign-in` | `name`, `password`. The only request without a token, with 4 KB at most | `token`, `name` and `until`. The token counts at every server of the replica set or cluster |
+| `sign-in` | `name`, `password`, and `code` if this user needs one. The only request without a token, with 4 KB at most | `token`, `name` and `until`. The token counts at every server of the replica set or cluster. Also `last`, when and from where it was before, `spare_left` after a spare code, and `must` if a `password` or a `code` has to be set up first |
 | `sign-out` | | `kind`: `done`. The token from `sign-in` has ended |
-| `account` | `what`: `password`, `old`, `new` | `kind`: `done`. The user's own password has changed, and all that was signed in with the old one has ended |
+| `account` | | the user's own: `name`, `password`, `code` (`on`, `needed`, `spare_left`), `signed_in`, a list with `id`, `begun`, `until`, `from` and `here`, and `must` |
+| `account` | `what`: `password`, `old`, `new`, and `code` if one is on | `token`, a new one. All that was signed in with the old password has ended, also the token of this request |
+| `account` | `what`: `code`, `password` | `secret`, `link` and `picture`, rows of `0` and `1`, for an app. It counts after `what`: `code on` with a `code`, which gives `spare`, a list |
+| `account` | `what`: `code off` or `spare codes`, `password`, `code` | `kind`: `done`, or `spare` |
+| `account` | `what`: `sign out`, `id`; or `sign out others` | `kind`: `done` |
 | `status` | | `you` (`admin`, `root`, `password`, and for users `name` and `rights`), version, and the collections that you may read with their columns and indexes. Admins also get folder, shards, `encrypted` (whether the database is) and `backups`: `on`, `folder`, `keep_seconds`, `since`, `last`, `trouble`, `same_drive`, `encrypted` and `everywhere`. In a cluster also `group`, the one whose shards these are, `groups`, how many there are, and a `hint` if the numbers are not exact |
 | `apm` | `seconds` | how long the work of the last seconds took, in nanoseconds |
 | `measure` | `app`, and `work`, a list like `[['GET /orders', 1500000, false, 'more about it']]` with nanoseconds and whether it failed | `kind`: `done` |
@@ -304,8 +311,11 @@ as bytes and as text to test with.
 | `cluster` | | `groups`, a list with `id`, `address`, `slots` (its part of 65,536), `home`, `leaving`, `records`, `bytes`, `clean` (nothing is left of what has moved away), `arriving`, `moving` and `trouble`; `id` of the group that was asked; `link` for programs. The list is empty if there is no cluster |
 | `cluster` | `what`: `add`, `link`, an invitation | `kind`: `done`, `id` |
 | `cluster` | `what`: `remove`, `id` | `kind`: `done`, `id` |
-| `users` | | `users`, a list with `name`, `rights` such as `{'shop.*': 'write', '*': 'read'}`, `tokens`, each with `made`, `valid` and `until`, and `password`, `disabled` and `root`, which are true or false |
-| `users` | `what`: `add`, `grant`, `revoke`, `token`, `password`, `disable`, `enable`, `remove` or `root`; `name`; `level`, `collections`, `days`, `keep`, `password`. `add` with a `password` makes no token, and with the `level` `none` gives no right | `kind`: `done`, `name`; for a new token also `token` and `link` |
+| `users` | | `users`, a list with `name`, `rights` such as `{'shop.*': 'write', '*': 'read'}`, `roles`, `tokens`, each with `made`, `valid` and `until`, `signed_in` (how many times), `limits` (`from`, `devices`, `until`), `last` (`at`, `from`), and `password`, `temporary`, `code`, `needs_code`, `disabled` and `root`, which are true or false. Also `roles`, a list with `name`, `rights` and how many `users`, and `codes`, who needs one |
+| `users` | `what`: `add`, `grant`, `revoke`, `token`, `password`, `disable`, `enable`, `remove` or `root`; `name`; `level`, `collections`, `roles`, `days`, `keep`, `password`, `temporary`. `add` with a `password` makes no token, and with the `level` `none` gives no right | `kind`: `done`, `name`; for a new token also `token` and `link` |
+| `users` | `what`: `limit`, `name`, and `from`, `devices` (lists) or `days`. An empty list or 0 takes the limit away | `kind`: `done`, `name` |
+| `users` | `what`: `sign out` or `reset code`, `name`; `require code`, `name`, `needed`; or `codes`, `for`: `nobody`, `admins` or `all` | `kind`: `done` |
+| `users` | `what`: `add role`, `grant role`, `revoke role` or `remove role`; `name`; `level`, `collections` | `kind`: `done`, `name` |
 | `devices` | | `devices`, a list with `name`, `made`, and `until` for an invitation that nobody has used yet |
 | `devices` | `what`: `add` or `remove`; `name` | `kind`: `done`, `name`; for a new one also `link`, the invitation |
 | `backups` | `what`: `to`, `folder`, and if you like `keep_seconds`, `key` or `unencrypted`; or `what`: `off` | for all servers: `kind`: `done`, and the `key`. Only on the computer of the server |
@@ -356,6 +366,8 @@ If the whole request fails, the status is 400 or higher, and the answer is a sin
 | `unreachable` | a group of the cluster cannot be reached, and the request needs it; nothing was done |
 | `busy` | others changed the same records again and again, or the cluster was changing; nothing was done, so try again |
 | `no_access` | the token is missing, wrong or has ended, the name and the password do not fit together, or the owner's token came from another computer (status 401) |
+| `code_needed` | the name and the password are right, but this user needs a code as well, or the one that came does not count (status 401) |
+| `new_password_needed`, `code_setup_needed` | the user has to do this first, with the request `account` (status 403) |
 | `not_allowed` | the user does not have the right for this; nothing was done |
 | `in_use`, `io`, `damaged` | another program has the files, the drive failed, a file is damaged |
 | `stopped` | a shard takes no more changes after an earlier failure of the drive |

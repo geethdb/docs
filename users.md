@@ -13,8 +13,9 @@ geethdb users add reports read --days 90
 ```
 
 The first line makes a user `ada` who can change the records of the database `shop`, and asks for a password. It needs
-12 characters or more; four or five words are good. The second line makes a user for a program that reads everything,
-whose token ends after 90 days. It shows a line like this:
+12 characters or more; four or five words are good. With `--temporary`, ada has to choose another one at the first
+sign-in, so that nobody else knows it. Navigator always does that for new users. The second line makes a user for a
+program that reads everything, whose token ends after 90 days. It shows a line like this:
 
 ```
 geethdb://TOKEN@HOST:8401/FINGERPRINT
@@ -33,13 +34,13 @@ In Navigator, admins do all of this under Users. A user can have both, a passwor
 | `geethdb` | `geethdb connect gt://ada@HOST/shop`, or only `gt://ada@HOST` for all databases |
 | a program | `Client.connect('gt://ada:PASSWORD@HOST/shop?fingerprint=…')` in TypeScript and Python, `Client::connect` in Rust |
 
-[The address](api.md#the-address) explains the parts. `geethdb` asks for the password, and signs out at the end. For scripts, the variables `GEETHDB_USER` and
-`GEETHDB_USER_PASSWORD` can have the name and the password, but a token is better there: you can replace it without
-anybody having to learn a new password.
+[The address](api.md#the-address) explains the parts. `geethdb` asks for the password, and signs out at the end. For
+scripts, the variables `GEETHDB_USER` and `GEETHDB_USER_PASSWORD` can have the name and the password, but a token is
+better there: you can replace it without anybody having to learn a new password.
 
-**Change your own password** in Navigator at the top, or with
-`geethdb connect gt://ada@HOST users password`. The old one is needed for that. If somebody
-has forgotten theirs, an admin gives them a new one.
+**Your own account** is in Navigator at the top, or in `geethdb connect gt://ada@HOST account`. There you change your
+password, for which the old one is needed, and see where you are signed in. You can end each of these, or all but the
+one that you use. If somebody has forgotten their password, an admin gives them a new one.
 
 Whoever goes on working stays signed in for up to a week. After 12 hours without a request it ends, and earlier if you
 sign out, if the password changes or if the user is switched off. A page of Navigator that stays open can count as
@@ -47,6 +48,31 @@ working, so sign out when you leave a computer that others use.
 
 It counts at every server of a replica set or a cluster, and a server can stop or start again without anybody having to
 sign in again.
+
+## A code from your phone
+
+With a code, a password that was stolen or guessed is not enough to get in. An app on your phone shows a new one every
+30 seconds. Any app for such codes works, because geethdb follows the standard (RFC 6238).
+
+In Navigator, press **Set up a code** in your account, scan the picture and type the code that the app shows. In a
+terminal, this does the same:
+
+```
+geethdb connect gt://ada@HOST account code
+```
+
+- **Keep the 8 spare codes** that you get then on paper, but not on the phone. Each one works once, in the place of a
+  code. `account code spare` makes new ones.
+- From then on, Navigator and `geethdb` ask for a code when you sign in. For scripts, the variable `GEETHDB_USER_CODE`
+  can have it, but a user with a token is better there: programs with a token never need one.
+- A new password, new spare codes and doing without the code need a code, too. So whoever finds your computer unlocked
+  cannot lock you out.
+- **If the phone is gone,** use a spare code. If these are gone as well, an admin helps with
+  `geethdb users code ada reset`, after making sure that it is really you. For root, the owner does that.
+
+An admin can ask for it: `geethdb users code ada required` for one user. Only root and the owner can say
+`geethdb users codes admins` for all admins and root, or `all` for everybody with a password. Whoever has no app yet
+then has to set one up before anything else.
 
 ## Root and the admins
 
@@ -92,6 +118,33 @@ A user can have several rights. If more than one fits, the highest counts. `admi
 
 What someone may not read does not turn up for them: not in lists, and errors do not say whether it exists.
 
+## Roles
+
+A role is a set of rights with a name, for people who all do the same. If it changes, it changes for each of them at
+once.
+
+```
+geethdb users role add support write shop.orders shop.customers
+geethdb users give ada support
+geethdb users role grant support read shop.*
+```
+
+A user can have several roles and rights besides them. `geethdb users take ada support` takes the role back, and
+`geethdb users role remove support` ends it for all. A role cannot make anybody an admin.
+
+## From where, and for how long
+
+```
+geethdb users limit reports --from 10.0.0.0/8,192.168.1.7 --days 90
+geethdb users limit ada --devices ada-laptop
+```
+
+The first line lets `reports` in only from these addresses, and for 90 days. The second one lets `ada` in only from an
+[invited device](devices.md). This counts for tokens, passwords, and for whoever is signed in already. `any` takes a
+limit back: `--from any`.
+
+If there is a proxy between geethdb and the others, all of them seem to come from the address of the proxy.
+
 ## Change it
 
 | Command | |
@@ -99,7 +152,8 @@ What someone may not read does not turn up for them: not in lists, and errors do
 | `geethdb users` | show the users, what they may do, whether they have a password and until when their tokens are valid |
 | `geethdb users grant ada read reports` | give another right, or change the level of one |
 | `geethdb users revoke ada reports` | take this right away; without a collection, all of them |
-| `geethdb users password ada` | give a new password; whoever was signed in with the old one is out |
+| `geethdb users password ada` | give a new password; whoever was signed in with the old one is out. With `--temporary`, ada has to choose another one |
+| `geethdb users sign-out ada` | end everything that ada is signed in to. The password and the tokens stay |
 | `geethdb users disable ada` | switch the user off. Nothing is lost, and nobody gets in as `ada` |
 | `geethdb users enable ada` | switch the user on again, with the same rights, tokens and password |
 | `geethdb users token ada` | make a new token; the old one ends at once |
@@ -125,11 +179,14 @@ SHOW USERS;
 |---|---|
 | `CREATE USER ada PASSWORD '…'` | a user who signs in with a password, without any rights yet |
 | `CREATE USER reports DAYS 90` | a user with a token, and the answer shows it. Without `DAYS`, it does not end |
-| `ALTER USER ada PASSWORD '…'` | a new password. Also `ENABLE` and `DISABLE` |
+| `ALTER USER ada PASSWORD '…'` | a new password; `TEMPORARY` after it means only for the first time. Also `ENABLE`, `DISABLE` and `SIGN OUT` |
 | `GRANT READ ON a, shop.* TO ada` | also `WRITE` and `MANAGE`. Without `ON`, it is for everything. `GRANT ADMIN TO ada` |
 | `REVOKE ALL ON a FROM ada` | takes this right away; without `ON`, all of them |
 | `DROP USER ada` | shuts the user out |
-| `SHOW USERS` | the users and their rights |
+| `CREATE ROLE support`, `DROP ROLE support` | makes a role without any rights yet, or ends it |
+| `GRANT WRITE ON orders TO ROLE support` | gives a role a right. `REVOKE ALL … FROM ROLE support` takes it away |
+| `GRANT ROLE support TO ada` | gives a user a role. `REVOKE ROLE support FROM ada` takes it back |
+| `SHOW USERS`, `SHOW ROLES` | the users or the roles, and their rights |
 
 - The same people as above may use them. Root can only be made with `geethdb root`.
 - They cannot stand together with other statements in one text, so they cannot be part of a transaction either.
@@ -177,33 +234,38 @@ of `ada`. Each has the time, the user, the address and what it was about. Reques
 ## With replicas, clusters and backups
 
 - **All members** of a replica set know the same users and [devices](devices.md). They come with the data.
-- **In a cluster,** the users of group 1 count for all groups. When a group joins, its own users end. A change
-  reaches the other groups at once, or as soon as they can be reached again.
+- **In a cluster,** the users of group 1 count for all groups. When a group joins, its own users end. A change reaches
+  the other groups at once, or as soon as they can be reached again.
 - **Backups** have the users in them. Restoring an old one brings back users that were removed since, and tokens that
-  were replaced. The same goes for devices, and for whoever was signed in then, if that is less than 12 hours ago. Look at `geethdb users` and `geethdb devices` afterwards. `geethdb load`
-  only takes the records.
+  were replaced. The same goes for devices, and for whoever was signed in then, if that is less than 12 hours ago. Look
+  at `geethdb users` and `geethdb devices` afterwards. `geethdb load` only takes the records.
 
-## How passwords are protected
+## How passwords and codes are protected
 
 - The database only keeps a hash of each: PBKDF2-HMAC-SHA512 with 300,000 rounds and a salt of its own.
 - After 10 wrong passwords from one address within ten minutes, that address has to wait. The same goes for a name after
   50 of them, except at addresses from which this user has signed in before. So strangers elsewhere cannot shut
-  anybody out.
+  anybody out. After 10 wrong codes for a name within an hour, no code of that name counts for a while.
 - The answer is the same, and takes as long, whether the name is wrong, the password is wrong or the user is off.
+- Passwords that many people have, or that are only one letter again and again or a row of the keyboard, are refused.
+  So are those that are little more than a common word or a part of the user's name.
+- A code counts once, on all servers together. Of spare codes, the database only keeps hashes. The secret of the app is
+  in the database, because the server needs it to know the codes. It is encrypted if the
+  [database is](encryption.md), and it is in the backups.
 - From other computers, a password only travels over the encrypted connection, after the server has proved who it is.
   A browser needs a certificate that it trusts for this, or [an invited computer](devices.md).
 
 ## Limits
 
 - **While the server that keeps the users cannot be reached** (the primary, or group 1 of a cluster), signing in counts
-  only at the server that has answered, and until that one stops. That is enough to look what is wrong.
-- **Signing out then** ends it at once at the server that you ask. geethdb says that the others do not know yet, and this
-  server goes on trying to tell them until it stops. If somebody else may have the token, change the password.
+  only at the server that has answered, and until that one stops. That is enough to look what is wrong. Spare codes do
+  not work then, but codes from the app do.
+- **Signing out then** ends it at once at the server that you ask. geethdb says that the others do not know yet, and
+  this server goes on trying to tell them until it stops. If somebody else may have the token, change the password.
 - **In a cluster,** the other groups hear of somebody who has signed in or out about a second later.
 - Whoever was an admin before there was root still is one, but can no longer change other admins.
-- All members of a replica set and all groups of a cluster need a version that knows passwords. An older one would let
-  in users that are switched off.
-
+- All members of a replica set and all groups of a cluster need the same version. An older one does not know codes,
+  roles and limits, and would let in users that are switched off.
 - Rights are for whole collections, not for single records or fields.
 - A query that has begun goes on if the right is taken away meanwhile. The next one is refused.
 - `geethdb load` is only for admins, because it does not look at the rules of a table. Sending measurements needs
