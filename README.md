@@ -28,6 +28,7 @@ and comes with geeth navigator, an app in the browser to look at your data and w
 | [APIs, sockets and schemas](api.md) | one address, JSON over HTTP, hearing of changes, and types for your programs |
 | [Users and their rights](users.md) | who may do what, and the journal of who has done what |
 | [Connecting over the internet](devices.md) | letting in only the computers that you have invited |
+| [A relay](relay.md) | reaching a server behind a router that you cannot change |
 
 ## Keep it safe
 

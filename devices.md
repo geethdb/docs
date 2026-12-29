@@ -10,7 +10,7 @@ geethdb serve --listen 0.0.0.0 --name db.example.com --devices-only
 ```
 
 `--name` is the name or the address by which others reach this computer. In your router or firewall, let TCP port 8401
-through to it. No other port is needed.
+through to it. No other port is needed. If you cannot change the router, use [a relay](relay.md).
 
 ## Invite a computer
 
