@@ -99,6 +99,9 @@ This shows an address. Open it in a browser to look through the records, change 
 While it runs, your programs can use the database, too, and so can all other `geethdb` commands.
 `geethdb stop` ends it.
 
+**Appearance** at the top changes how Navigator looks: light or dark, colors, themes, icons and typefaces. Your browser
+remembers it.
+
 ## Switch the backups on
 
 ```

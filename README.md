@@ -57,3 +57,5 @@ it was writing. It has not been through a power cut of a real computer, replicas
 real computers yet, and no expert from outside has checked its security. **Do not keep the only copy of anything
 important in it.** [`geethdb export`](files.md) writes one that you can read without geethdb. Each guide ends with the
 limits of its part.
+
+Copyright 2026 Geeth LLC. All rights reserved.

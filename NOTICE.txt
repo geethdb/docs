@@ -1,0 +1,6 @@
+The guides of geethdb
+Copyright 2026 Geeth LLC. All rights reserved.
+
+These guides are the proprietary property of Geeth LLC. Everybody may read them and use the commands and examples in them
+to work with geethdb.
+Beyond that, no part of them may be copied, changed or passed on without written permission from Geeth LLC.
