@@ -14,16 +14,18 @@ and comes with geeth navigator, an app in the browser to look at your data and w
 | Guide | What it is about |
 |---|---|
 | [Queries](queries.md) | SQL and document queries on the same data |
-| [Jobs](jobs.md) | map and reduce over whole tables, and page ranking |
-| [Search](search.md) | finding texts by their words, by vectors, or by both |
+| [Jobs](jobs.md) | map and reduce over whole tables, page ranking, and learning from data |
+| [Search](search.md) | finding texts by their words, by vectors, and by what they are about |
 | [Import and export](files.md) | JSON and CSV files, for other programs and from them |
 | [Answers from your texts](answers.md) | letting an AI answer questions, with sources |
+| [Benchmarks](benchmarks.md) | how fast and how good it is, measured with public data, and how to repeat that |
 
 ## Let others use it
 
 | Guide | What it is about |
 |---|---|
 | [The server](server.md) | geeth navigator, programs in TypeScript, Python and Rust, monitoring, and every request |
+| [APIs, sockets and schemas](api.md) | one address, JSON over HTTP, hearing of changes, and types for your programs |
 | [Users and their rights](users.md) | who may do what, and the journal of who has done what |
 | [Connecting over the internet](devices.md) | letting in only the computers that you have invited |
 

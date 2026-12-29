@@ -30,15 +30,15 @@ In Navigator, admins do all of this under Users. A user can have both, a passwor
 | Where | How |
 |---|---|
 | geeth navigator | open its address and enter the name and the password |
-| `geethdb` | `geethdb --server geethdb://HOST:8401/FINGERPRINT --as ada shell` |
-| a program | `Client.signIn` in TypeScript, `Client.sign_in` in Python, `Client::sign_in` in Rust |
+| `geethdb` | `geethdb connect gt://ada@HOST/shop`, or only `gt://ada@HOST` for all databases |
+| a program | `Client.connect('gt://ada:PASSWORD@HOST/shop?fingerprint=…')` in TypeScript and Python, `Client::connect` in Rust |
 
-`geethdb` asks for the password, and signs out at the end. For scripts, the variables `GEETHDB_USER` and
+[The address](api.md#the-address) explains the parts. `geethdb` asks for the password, and signs out at the end. For scripts, the variables `GEETHDB_USER` and
 `GEETHDB_USER_PASSWORD` can have the name and the password, but a token is better there: you can replace it without
 anybody having to learn a new password.
 
 **Change your own password** in Navigator at the top, or with
-`geethdb --server geethdb://HOST:8401/FINGERPRINT --as ada users password`. The old one is needed for that. If somebody
+`geethdb connect gt://ada@HOST users password`. The old one is needed for that. If somebody
 has forgotten theirs, an admin gives them a new one.
 
 Whoever goes on working stays signed in for up to a week. After 12 hours without a request it ends, and earlier if you

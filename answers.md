@@ -83,6 +83,7 @@ What to know before you turn it on:
 | `ASK table [AS d] 'question'` | `db.docs.ask({question: '…'})` | |
 | `ON body, notes` | `on` | the fields with the texts; without it, those of the index for words |
 | `NEAR [0.1, 0.7] [ON embedding] [BY cosine] [APPROX]` | `near`, `field`, `measure`, `approx` | also looks for similar vectors, as in a [search](search.md#vectors) |
+| `ABOUT WITH meanings [ON embedding]` | `with`, `field` | also looks for texts [about the same](search.md#by-meaning) as the question. `ABOUT 'other text' WITH …` takes another text for this |
 | `WHERE condition` | `filter` | uses only records that fulfil it |
 | `LIMIT 8` | `limit` | how many passages the AI gets; 8 if you say nothing, and 100 at most |
 | `TITLE title` | `title` | the field with the name of a text, for the AI and for the sources |
@@ -91,7 +92,7 @@ What to know before you turn it on:
 - The parts after `ON` can come in any order.
 - The question is a text or a [parameter](server.md#parameters), as in `ASK docs $question`, and nothing calculated.
 - `ASK` cannot be a part of a transaction.
-- Without `NEAR`, the texts need an index for words. With it, `ON` is enough.
+- Without `NEAR` or `ABOUT`, the texts need an index for words. With one of them, `ON` is enough.
 
 ```js
 db.docs.ask({question: 'What happens if the primary fails?', title: 'title', filter: {lang: 'en'}, explain: true})
@@ -99,13 +100,19 @@ db.docs.ask({question: 'What happens if the primary fails?', title: 'title', fil
 
 ## How the passages are found
 
-1. A search finds the best 24 records, or three times as many as `LIMIT` says. With `NEAR`, words and vectors both
-   count.
+1. A search finds the best 24 records, or three times as many as `LIMIT` says. With `NEAR` or `ABOUT`,
+   words and vectors both count.
 2. Their texts are divided into passages of about 1,600 bytes, which end after a paragraph or a sentence.
 3. The passages are ranked by the words of the question and by the place of their record in the search.
 
-Words have to be the same in the question and the text: `fail` does not find `failure`. Vectors find what means the
-same. geethdb does not make them; a model for embeddings does, in your own program.
+Other forms of the words are found as well: `fail` finds `fails` and `failed`. To find what is said in quite different
+words, use vectors. A model for embeddings can make them in your own program, or geethdb learns them from your texts:
+
+```sql
+FROM docs | MEANINGS title || ' ' || body SIZE 64 | SAVE TO meanings KEY word;
+FROM docs | EMBED title || ' ' || body WITH meanings AS embedding | SAVE TO docs;
+ASK docs 'What happens if the primary fails?' ABOUT WITH meanings TITLE title;
+```
 
 In very long texts, one vector cannot stand for everything. Then give each passage its own record, and ask that table.
 The function `passages(text)` divides a text, and `passages(text, 800)` into smaller parts:

@@ -103,6 +103,17 @@ The members of a replica set and the groups of a cluster have a protocol of thei
 Binary frames carry [BSON](storage-format.md). They have a limit in size, and strangers have one of 64 KB and ten
 seconds.
 
+## Ways in for programs
+
+| Way | For whom |
+|---|---|
+| the clients for [TypeScript](#from-typescript-or-javascript), [Python](#from-python) and [Rust](#from-rust) | most programs |
+| [JSON over HTTP](api.md#json-over-http) | every other language, `curl`, and tools that call APIs |
+| [WebSocket](api.md#sockets) | pages and programs that show changes as they happen |
+| [BSON over HTTP](#for-clients-in-other-languages) | clients of your own that should be quick and exact |
+
+[APIs, sockets and schemas](api.md) also explains addresses such as `gt://ada@db.example.com/shop`.
+
 ## From TypeScript or JavaScript
 
 The file `clients/geethdb.ts` in the [download](getting-started.md#install) is all you need. It has no dependencies.
@@ -269,13 +280,14 @@ next one before it says so, and also if a member is stopping or cut off from the
 ## For clients in other languages
 
 The server speaks HTTP/1.1. Every request is a `POST` to `/v1/` and one of the names below, with the token in the header
-`Authorization: Bearer …`. Bodies and answers are BSON, with the types that
+`Authorization: Bearer …`. With `Content-Type: application/json`, bodies and answers are [JSON](api.md#json-over-http).
+Otherwise they are BSON, with the types that
 [How geethdb stores data](storage-format.md) lists. The file `clients/values.txt` in the download has sample documents
 as bytes and as text to test with.
 
 | Request | Fields | Answer |
 |---|---|---|
-| `query` | `text`, `params`, `limit` (rows for each statement), `read_only`, `here` (answer from this member's own copy) | several documents, see below |
+| `query` | `text`, `params`, `limit` (rows for each statement), `read_only`, `database` (names without one belong to it), `here` (answer from this member's own copy) | several documents, see below |
 | `edit` | `collection`, `old`, and `new` or `new_text` | `kind`: `done`, `gone`, or `changed` with the record as it is `now` |
 | `sign-in` | `name`, `password`. The only request without a token, with 4 KB at most | `token`, `name` and `until`. The token counts at every server of the replica set or cluster |
 | `sign-out` | | `kind`: `done`. The token from `sign-in` has ended |
@@ -304,6 +316,7 @@ as bytes and as text to test with.
 | `import` | `collection`, `format`, `data` (a piece of the file as bytes), `end` (whether it is the last one), `state` from the answer before, `key` (a list of fields), `replace` | `used`: how many bytes of it are done, the next piece begins there; `state`; `added`, `same`, `replaced` and `other`; `example`, a key of the last kind; `failed` if something is wrong with the file |
 | `witness` | `id`, `numbers`, `older` | what it knew before: `numbers`, `older`; `user`, and `witness`, the id of its own database |
 | `witness` | `what`: `list`, or `invite` or `forget` with `name` | `databases`; `link`; `kind`: `done` |
+| `schema` | `collections`, a list of names; `for`: `json`, `typescript` or `python` | `schemas`, or `text` for a programming language: see [Schemas](api.md#schemas) |
 | `ping` | | `kind`: `done` |
 
 A member of a replica set that is not the primary passes requests on, except for `ping`, queries with `here` and
@@ -338,6 +351,7 @@ If the whole request fails, the status is 400 or higher, and the answer is a sin
 | Code | Meaning |
 |---|---|
 | `refused` | the request is wrong or not possible; the message says why |
+| `unknown_server` | said by the clients: the server has shown a certificate that the address does not name; nothing was sent |
 | `not_found`, `exists` | there is no such collection or index; there already is such a record, collection or index, or a [unique index](queries.md#unique-indexes) has the value |
 | `unreachable` | a group of the cluster cannot be reached, and the request needs it; nothing was done |
 | `busy` | others changed the same records again and again, or the cluster was changing; nothing was done, so try again |

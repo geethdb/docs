@@ -152,6 +152,10 @@ the record has it and how many words the record has altogether (varints). For a 
 the size of a step and the vector multiplied with itself (32-bit floats), and then for each number of the vector how
 many steps it is above the lowest (1 byte).
 
+If the definition of an index of vectors has `precise: true`, there is a fourth 32-bit float before these bytes: how
+far the vector that they stand for is from the real one, rounded up. Searches need it to be sure that they miss nothing.
+Indexes from before December 2026 do not have it. `geethdb serve` and `geethdb shell` make them again by themselves.
+
 The root holds:
 
 - number, term and time of the last action it contains, first and last slot (varints, the time signed), and

@@ -50,6 +50,8 @@ It does **not** protect against:
 | Who may change whom | one place for the command line, SQL and Navigator | `users.rs` |
 | Rights | checked where a query opens a collection, so that no kind of query gets around it | `libs/query/src/rights.rs`, `access.rs` |
 | Requests | an HTTP parser of its own that only knows what geethdb needs and refuses the rest. `Host` and `Origin` are checked | `http.rs`, `lib.rs` |
+| JSON and WebSockets | parsers of its own. A socket belongs to nobody until it has shown a token, which has 4 KB for that. Pages from other addresses are refused, and rights are checked again for every message | `json.rs`, `socket.rs` |
+| Addresses of servers | a client compares the fingerprint before it sends a name or a password, and refuses to go on without one | `connect/rust/src/lib.rs`, `cli/src/address.rs` |
 | Files | AES-256-GCM with a key for each file, from HKDF-SHA256 with the main key, a random salt and the name | `libs/seal/src/file.rs`, `key.rs` |
 | The key | kept outside of the folder, on Windows with DPAPI. With a password: PBKDF2-HMAC-SHA512, 1,000,000 rounds | `libs/seal/src/ring.rs`, `password.rs` |
 | Older copies | numbers that only grow, kept with the keys. Other members, the backups and a [witness](witness.md) notice it as well | `libs/seal/src/mark.rs`, `cli/src/watch.rs`, `connect/server/src/witness.rs`, `libs/raft` |
@@ -66,23 +68,25 @@ is `unsafe`; the compiler refuses it. The packages for encryption, compression a
 These places are worth attacking first, because they were written for geethdb or because much depends on them:
 
 1. **The HTTP parser** (`http.rs`). Everybody who can reach the port reaches it, unless `--devices-only` is on.
-2. **The verifiers of certificates** (`secure.rs`). They replace the usual check by names and authorities with one by
+2. **WebSockets and JSON** (`socket.rs`, `json.rs`). They are the newest part. A socket stays open for a long time. Does it
+   end when its user is removed, and can one program keep the server busy with watching?
+3. **The verifiers of certificates** (`secure.rs`). They replace the usual check by names and authorities with one by
    fingerprints. A mistake there opens everything.
-3. **The certificates** are written byte by byte in the same file, without a package for it.
-4. **The first question of a stranger** with an invitation (`peer.rs`, `members.rs`, `tunnel.rs`).
-5. **Signing in with a password** (`sessions.rs`, `users.rs`). A hash of each token is kept with the users, so that it
+4. **The certificates** are written byte by byte in the same file, without a package for it.
+5. **The first question of a stranger** with an invitation (`peer.rs`, `members.rs`, `tunnel.rs`).
+6. **Signing in with a password** (`sessions.rs`, `users.rs`). A hash of each token is kept with the users, so that it
    counts at every server. Does it end everywhere when it should? Signing in is the only request without a token. Can it
    tell which users exist, keep others from signing in, or keep the server busy?
-6. **What follows a sign-in:** SQL, document queries, regular expressions, jobs and BSON. Any user can send these, and
+7. **What follows a sign-in:** SQL, document queries, regular expressions, jobs and BSON. Any user can send these, and
    they must neither get around the rights nor use up the memory.
-7. **The nonces** of AES-GCM are random and 96 bits long, with a key for each file. Is a file ever written so often that
+8. **The nonces** of AES-GCM are random and 96 bits long, with a key for each file. Is a file ever written so often that
    this is not enough?
-8. **The numbers against older copies** are written every second. Whoever puts back a copy from the last second is not
+9. **The numbers against older copies** are written every second. Whoever puts back a copy from the last second is not
    noticed by them. The [witness](witness.md) hears from the database itself how far it is, and a database that cannot
    reach its witness only warns.
-9. **PowerShell** encrypts the keys with DPAPI and reads the password on Windows, because geethdb has no `unsafe` code.
+10. **PowerShell** encrypts the keys with DPAPI and reads the password on Windows, because geethdb has no `unsafe` code.
    The secrets go through pipes, not through the command line.
-10. **`geethdb service install`** runs as an administrator, and nobody has tried it on a real computer yet. Can another
+11. **`geethdb service install`** runs as an administrator, and nobody has tried it on a real computer yet. Can another
    user of the computer change what it copies or starts? The user `LOCAL SERVICE` also has some services of Windows.
 
 ## What was tried already

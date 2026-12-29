@@ -35,6 +35,7 @@ A job begins with `FROM`. Each `|` hands the rows of one step to the next one. T
 | `JOIN table u ON u.id = user_id` | puts the matching row of another table into the field `u`, once for each match |
 | `LEFT JOIN …` | the same, but keeps rows without a match; `u` is then null |
 | `PAGERANK`, `COMPONENTS`, `DISTANCES` | work on [graphs](#graphs) |
+| `KMEANS`, `MEANINGS`, `EMBED` | find groups, and [learn](#learning) from texts |
 | `SAVE TO table` | keeps the result, see [below](#saving) |
 
 - `REDUCE` takes the same calculations as `GROUP BY`: `count`, `sum`, `avg`, `min`, `max` and the others.
@@ -77,6 +78,39 @@ FROM links | DISTANCES source TO target START 'home'
 - A graph that does not fit in memory is worked on in files, with the same result to the last digit. That takes a few
   times as long, and more memory (`--memory`) makes it faster. A graph can have 4 billion nodes.
 - If one end is null, the other end is a node without that link.
+
+## Learning
+
+These steps find out something about your data that nobody has written into it. They need no model from outside, and
+nothing leaves your computer.
+
+```
+FROM customers | KMEANS [age, visits, spent] INTO 5 | REDUCE count(*) AS n, avg(spent) AS spent BY cluster
+FROM docs | MEANINGS title || ' ' || body SIZE 64 | SAVE TO meanings KEY word
+FROM docs | EMBED title || ' ' || body WITH meanings AS embedding | SAVE TO docs
+```
+
+| Step | What it does |
+|---|---|
+| `KMEANS numbers INTO n [BY cosine]` | puts similar rows into `n` groups. Each row gets `cluster`, from 1 for the largest one, and `distance`, how far it is from the middle of its group |
+| `MEANINGS text [SIZE 100]` | learns which words are used in the same way. The rows of the result are `word`, `texts` (how many have it) and `meaning`, a vector |
+| `EMBED text WITH table AS field` | gives each row a vector for what its text is about, from the meanings in that table |
+
+- **`KMEANS`** takes a vector or a list of numbers. It uses the usual distance, `l2`, or the direction with `BY cosine`.
+  Numbers of very different size should be brought to a similar one first, or the largest decides alone: `spent / 1000`.
+  Rows without numbers get null.
+- **`MEANINGS`** goes through all texts several times, with the 50,000 most frequent words. `SIZE` is how many numbers a
+  meaning has, 300 at most. The method is latent semantic analysis: words that stand in the same texts, or together with
+  the same other words, get similar vectors.
+- **`EMBED`** gives null to texts without a known word. Run it again for new texts.
+- [Searches](search.md#by-meaning) and [questions](answers.md) use these vectors with `ABOUT … WITH`.
+- The same data always gives the same result, whatever number of threads works on it.
+
+To group texts by what they are about, put both together:
+
+```
+FROM docs | KMEANS embedding INTO 20 BY cosine | SAVE TO topics KEY id
+```
 
 ## Saving
 
