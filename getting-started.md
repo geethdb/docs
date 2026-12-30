@@ -2,8 +2,8 @@
 
 ## Install
 
-geethdb is one program for Windows, Linux and Mac, and needs nothing else. Take the file for your computer from
-[geethdb.com/downloads](https://geethdb.com/downloads):
+geethdb is one program for Windows, Linux and Mac, and needs nothing else. Take the file for your computer from the
+[downloads page](https://geethdb.github.io/geethdb.com/downloads/):
 
 | System | Processor | File |
 |---|---|---|
