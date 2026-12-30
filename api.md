@@ -67,8 +67,37 @@ for now in orders.watch({'city': 'Oslo'}):
 | `insertOne`, `insertMany`, `updateOne`, `updateMany`, `replaceOne`, `deleteOne`, `deleteMany` | `insert_one`, `insert_many`, `update_one`, `update_many`, `replace_one`, `delete_one`, `delete_many` |
 | `watch(filter, listener)` gives a function that ends it | `watch(where)` is a loop that waits for changes |
 
+| `load(records, {key, replace})` for [very many](#many-records-at-once) | `load(records, key=, replace=)` |
+
 They take the filters and changes of [document queries](queries.md#document-queries), and work on tables, too. `query`
 runs any text in any language of geethdb. `db.use('other')` gives a client for another database.
+
+### Many records at once
+
+`insert_many` is one step: all records are saved, or none. For thousands or millions, use `load`. It takes a list or
+anything that gives records one after the other, so they never have to be in memory together:
+
+```python
+import csv
+
+with open('orders.csv', newline='', encoding='utf-8') as file:
+    done = orders.load({'id': int(row['id']), 'city': row['city']} for row in csv.DictReader(file))
+print(done)  # {'added': 1000000, 'same': 0, 'replaced': 0, 'other': 0}
+```
+
+```typescript
+const done = await orders.load(readOrders()); // a list, a generator or an async generator
+```
+
+A million orders take [3 to 4 seconds](benchmarks.md#from-a-program) from Python, encrypted and safe on the drive.
+
+- **Records are saved piece by piece,** 1 to 8 MB at a time. If one is wrong, the error says which, such as `record 30000`.
+  Those before it are saved, and it says how many.
+- **It can run again.** A record that is there with the same content counts as `same`. So give the records a key of
+  their own; without `_id`, they would come twice.
+- **One with the same key and other content** stays, and counts as `other`, with the key of one as an `example`. With
+  `replace`, the new one takes its place.
+- `key` names the fields that make up the key of a collection without columns, if it is not `_id`.
 
 ## JSON over HTTP
 

@@ -102,14 +102,34 @@ work by themselves:
 - [Jobs](jobs.md) group and join in all groups together. Each row goes straight to the group that works on its key.
 - Filters, indexes, `count`, `sum`, `GROUP BY` and `LIMIT` run in all groups at the same time, and only the results
   are sent.
-- Joins fetch the records they need from other groups. If the records of an order should stay together, use
-  `SHARD BY`:
+- **Joins with small tables** run in all groups, too. Each gets a copy of the small table, up to 32 MB of what the
+  query needs from it, and joins its own records with it.
+- **Joins of large tables** are quick if records that belong together are in the same group. Then nothing has to be sent.
+  This is so if the join is about the key of one table, and the other one has `SHARD BY` with the same column in its key:
 
 ```sql
 CREATE TABLE lines (order_id INT, n INT, sku TEXT, PRIMARY KEY (order_id, n)) SHARD BY (order_id);
+
+SELECT o.city, count(*) FROM orders o JOIN lines l ON l.order_id = o.id GROUP BY o.city;
 ```
 
-`EXPLAIN` shows what a query does.
+- Other joins of large tables fetch their records from the groups, and need enough memory. Use a [job](jobs.md) for them.
+
+`EXPLAIN` shows what a query does: `in the same group` and `give what was found to every group` are the two quick ways.
+
+Three groups on one computer, each with 8 cores, an order table with 1,000,000 records, 2,000,000 lines and 50,000
+customers:
+
+| | Now | Before |
+|---|---|---|
+| Sum for each of 7 cities | 0.06 s | 0.33 s |
+| Sum for each of 50,000 customers | 0.29 s | 1.6 s |
+| Orders with their customers, sum for each country | 0.18 s | 1.7 s |
+| Orders of 10 customers, found by their country | 0.05 s | 0.5 s |
+| Orders with their lines, sum for each city | 0.24 s | not enough memory |
+| All three tables together | 0.40 s | not enough memory |
+
+**Before** is geethdb until December 30, 2026. On several computers, the network adds to this.
 
 ## Backups
 

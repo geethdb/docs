@@ -154,6 +154,16 @@ The columns of a missing partner are null. A query can join up to 32 tables.
 If the columns have the same name on both sides, `JOIN orders USING (user_id)` is shorter. The name alone then
 means the column of whichever side has a row. `NATURAL JOIN` uses all columns that both tables have.
 
+**Large tables:** geethdb goes through the largest table with all cores, and finds the partners in one of two ways:
+
+- **Next to each other.** If both tables have the join's column at the beginning of their keys, such as `orders (id)` and
+  `lines (order_id, n)`, it reads both in the same order. That needs little memory, however large they are.
+- **In memory.** Otherwise the other tables, with only the fields and rows that the query needs, have to fit into its
+  [memory](#memory). If they do not, use a [job](jobs.md).
+
+The order in which you write tables that are joined with `JOIN` makes no difference to that. `EXPLAIN` says `by the same`
+for the first way. In a [cluster](cluster.md#how-fast-it-is), all groups do this together.
+
 ### Queries in brackets
 
 ```sql

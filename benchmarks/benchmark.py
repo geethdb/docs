@@ -341,9 +341,7 @@ def tables(count: str, address: str) -> None:
              'CREATE TABLE bench_users (id INT PRIMARY KEY, name TEXT, age INT)')
 
     def load(name: str, columns: tuple, rows: list) -> None:
-        for first in range(0, len(rows), 5000):
-            part = [dict(zip(columns, row)) for row in rows[first:first + 5000]]
-            db.query(f'db.{name}.insertMany($all)', {'all': part})
+        db.collection(name).load(dict(zip(columns, row)) for row in rows)
 
     timed('geethdb: loading', lambda: load('bench_orders', ('id', 'user_id', 'city', 'total', 'note'), orders))
     load('bench_users', ('id', 'name', 'age'), users)

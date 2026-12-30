@@ -327,7 +327,7 @@ as bytes and as text to test with.
 | `export` | | `collections`, those that you may read, each as `load` takes it, and with `kind` and `records` |
 | `export` | `collection`, `format` (`json` or `csv`), `after`, `columns` for CSV if there is no table | `text`, `records`, and `next` if there are more: send it as `after` |
 | `export` | `collection`, `what`: `fields`, `after` | `fields`, the names that these records have, `records` and `next` |
-| `import` | `collection`, `format`, `data` (a piece of the file as bytes), `end` (whether it is the last one), `state` from the answer before, `key` (a list of fields), `replace` | `used`: how many bytes of it are done, the next piece begins there; `state`; `added`, `same`, `replaced` and `other`; `example`, a key of the last kind; `failed` if something is wrong with the file |
+| `import` | `collection`, `format` (`json`, `csv`, or `bson` for documents that follow each other), `data` (a piece of the file as bytes), `end` (whether it is the last one), `state` from the answer before, `key` (a list of fields), `replace`; `floats` if JSON comes from a language in which 4.2 is a float | `used`: how many bytes of it are done, the next piece begins there; `state`; `added`, `same`, `replaced` and `other`; `example`, a key of the last kind; `failed` if something is wrong with the file |
 | `witness` | `id`, `numbers`, `older` | what it knew before: `numbers`, `older`; `user`, and `witness`, the id of its own database |
 | `witness` | `what`: `list`, or `invite` or `forget` with `name` | `databases`; `link`; `kind`: `done` |
 | `schema` | `collections`, a list of names; `for`: `json`, `typescript` or `python` | `schemas`, or `text` for a programming language: see [Schemas](api.md#schemas) |

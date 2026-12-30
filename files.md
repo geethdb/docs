@@ -53,6 +53,8 @@ If something is wrong with the file, the command names the line. Everything befo
 **To look into a file without importing it,** let a [job](jobs.md#files) read it:
 `geethdb query "FROM FILES 'list.csv' | REDUCE count(*) AS n BY city"`.
 
+**From a program,** [`load`](api.md#many-records-at-once) takes any number of records as quickly, without a file.
+
 ## In geeth navigator
 
 A collection has the buttons **Export…** and **Import…** above its records. They do the same with one file, also on
@@ -70,7 +72,7 @@ not, and also a list in `[ ]`. What JSON does not have is written as in MongoDB:
 | `4.2e0` | float |
 | `{"$date": "2026-12-27T10:00:00Z"}` | a moment |
 | `{"$uuid": "…"}`, `{"$binary": {"base64": "…", "subType": "00"}}` | an id, bytes |
-| `{"$vector": [0.5, 1.0]}` | a vector |
+| `{"$vector": [0.5, 1.0]}` | a vector. The form of MongoDB, `$binary` with the type `09`, works as well |
 | `{"$numberDecimal": "5"}`, `{"$numberDouble": "NaN"}` | a decimal or a float that would look like something else |
 
 Files from `mongoexport` work as they are. An `ObjectId` becomes a text. In a program that reads the files, take care of

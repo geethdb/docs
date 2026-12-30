@@ -14,6 +14,7 @@ vector library [FAISS](https://github.com/facebookresearch/faiss) and the full t
 | **Records by key** for 16 programs | 98,000 to 145,000 per second, encrypted on the drive |
 | **Adding up 1,000,000 records** by city | 35 ms, on all cores. SQLite takes 366 ms on one |
 | **Importing a file** with 1,000,000 records | 2.6 s, encrypted and safe on the drive |
+| **Loading 1,000,000 records** from Python | 3.5 s, just as safe |
 | **Adding records** for 16 programs | 2,600 to 2,800 per second, each one safe on the drive before the answer |
 
 FAISS with its graph index is still faster than `APPROX`: up to three times on the vectors above, and about as fast for
@@ -25,7 +26,7 @@ drive. [More about that](#vectors).
 | | |
 |---|---|
 | Computer | Intel Core i9-14900HX with 32 threads, 30 GB of usable memory, a built-in SSD, Windows 11 |
-| geethdb | commit `05b8035`, and `568c672` for [whole tables](#whole-tables), December 2026, as `geethdb serve --memory 4GB`, with an encrypted database |
+| geethdb | commit `05b8035`, `568c672` for [whole tables](#whole-tables), and `e7ee9f6` for [loading from a program](#from-a-program), December 2026, as `geethdb serve --memory 4GB`, with an encrypted database |
 | Compared with | FAISS 1.16.1, SQLite 3.38.4 |
 
 - **Middle** is the time that half of the searches need at most, one after the other. **99%** is the time that only one
@@ -170,8 +171,9 @@ Questions about 1,000,000 orders of 50,000 customers. The middle of three runs w
 - **Before** is geethdb until December 28, 2026, when a query used one core and compared some numbers slowly.
 - SQLite runs inside of the program that asks, with everything in memory, and uses one core for a question. geethdb is asked
   over the network and uses all of them if they are free. So with many questions at once, the lead gets smaller.
-- **Loading is slower:** 12 seconds for these records from a program in Python, against 1 for SQLite. geethdb gets them
-  over the network and saves each part encrypted before the next one comes. [A file](#files) is much quicker.
+- **Loading is slower:** 3.5 seconds for these records [from a program](#from-a-program) in Python, against 0.7 for SQLite.
+  geethdb gets them over the network and saves them encrypted on the drive.
+- Joins of large tables in a cluster have [figures of their own](cluster.md#how-fast-it-is).
 - Tables below about 1 MB are read by one thread, because that is quicker for them.
 
 ## Files
@@ -188,6 +190,19 @@ middle of three runs, or of two without a server:
 - SQLite takes 1.3 s for the same file, read by Python, with everything in memory and nothing on the drive.
 - **Before** is geethdb until December 29, 2026. Now it saves more records at once and reads the next ones meanwhile.
 - The figures for the cluster, and those before without a server, are of one run.
+
+## From a program
+
+1,000,000 orders with five fields go from a program to a table, over the network and encrypted, on December 30, 2026:
+
+| | Time |
+|---|---|
+| Python, [`load`](api.md#many-records-at-once) | 3.4 to 3.5 s |
+| Python, `load` with exact decimals | 3.3 to 5.4 s |
+| TypeScript, `load` | 3.6 to 5.8 s |
+| Python, `insert_many` with 10,000 at a time | 9.4 to 12.1 s |
+
+The first line is what the script below measured in two runs. The others are the lowest and the highest of five runs.
 
 ## Records
 
