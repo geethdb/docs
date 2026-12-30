@@ -176,7 +176,7 @@ Questions about 1,000,000 orders of 50,000 customers. The middle of three runs w
 
 ## Files
 
-`geethdb import` with a CSV file of 1,000,000 orders (60 MB) into a table with a key, encrypted, on December 30, 2026. The
+`geethdb import` with a CSV file of 1,000,000 orders (58 MB) into a table with a key, encrypted, on December 30, 2026. The
 middle of three runs, or of two without a server:
 
 | | Now | Before |
