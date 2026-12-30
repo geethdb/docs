@@ -3,13 +3,16 @@
     python benchmark.py vectors sift-128-euclidean.hdf5 [ADDRESS]
     python benchmark.py words fiqa.zip [ADDRESS]
     python benchmark.py faiss sift-128-euclidean.hdf5
+    python benchmark.py tables 1000000 [ADDRESS]
 
 ADDRESS is gt://USER:PASSWORD@HOST/DATABASE, or the folder of a database whose server runs on this computer. Without it,
 that is geethdb-data. The file geethdb.py from the download has to be beside this one or on PYTHONPATH. `vectors` also
 needs the packages numpy and h5py. `faiss` measures only FAISS, and needs no server.
 
-It makes the collections bench_vectors, bench_texts and bench_words, and removes them at the end. Collections with these
-names that are there already are lost.
+`tables` makes up so many orders and asks questions about all of them.
+
+It makes the collections bench_vectors, bench_texts, bench_words, bench_orders and bench_users, and removes them at the
+end. Collections with these names that are there already are lost.
 """
 
 from __future__ import annotations
@@ -20,6 +23,7 @@ import math
 import multiprocessing as mp
 import os
 import queue
+import random
 import re
 import sqlite3
 import statistics
@@ -312,8 +316,59 @@ def words(file: str, address: str) -> None:
         measure(f'SQLite {sqlite3.sqlite_version} FTS5', Sqlite(path), searches, judge)
 
 
+# Whole tables
+
+QUESTIONS = {
+    'count': 'SELECT count(*) FROM bench_orders',
+    'sum with a condition': 'SELECT count(*), sum(total), avg(total) FROM bench_orders WHERE total > 500',
+    '8 groups': 'SELECT city, count(*), sum(total) FROM bench_orders GROUP BY city',
+    '50,000 groups': 'SELECT user_id, sum(total) AS s FROM bench_orders GROUP BY user_id ORDER BY s DESC LIMIT 5',
+    'the 5 largest': 'SELECT id, total FROM bench_orders ORDER BY total DESC LIMIT 5',
+    'a piece of text': "SELECT id FROM bench_orders WHERE note LIKE '%number 77777%' LIMIT 20",
+    'join and groups': 'SELECT u.age, count(*), sum(o.total) FROM bench_orders o JOIN bench_users u ON u.id = o.user_id '
+                       'GROUP BY u.age ORDER BY u.age',
+}
+
+
+def tables(count: str, address: str) -> None:
+    dice, cities = random.Random(1), ['Rome', 'Lisbon', 'Prague', 'Paris', 'Oslo', 'Vienna', 'Madrid', 'Athens']
+    orders = [(n, dice.randrange(50_000), dice.choice(cities), dice.randrange(100, 100_000) / 100,
+               f'order number {n} of the year') for n in range(int(count))]
+    users = [(n, f'user{n}', dice.randrange(18, 90)) for n in range(50_000)]
+    db = connect(address)
+    drop(db, 'bench_orders', 'bench_users')
+    db.query('CREATE TABLE bench_orders (id INT PRIMARY KEY, user_id INT, city TEXT, total FLOAT, note TEXT);'
+             'CREATE TABLE bench_users (id INT PRIMARY KEY, name TEXT, age INT)')
+
+    def load(name: str, columns: tuple, rows: list) -> None:
+        for first in range(0, len(rows), 5000):
+            part = [dict(zip(columns, row)) for row in rows[first:first + 5000]]
+            db.query(f'db.{name}.insertMany($all)', {'all': part})
+
+    timed('geethdb: loading', lambda: load('bench_orders', ('id', 'user_id', 'city', 'total', 'note'), orders))
+    load('bench_users', ('id', 'name', 'age'), users)
+    own = sqlite3.connect(':memory:')
+    own.execute('CREATE TABLE bench_orders (id INTEGER PRIMARY KEY, user_id INT, city TEXT, total REAL, note TEXT)')
+    own.execute('CREATE TABLE bench_users (id INTEGER PRIMARY KEY, name TEXT, age INT)')
+    timed('SQLite: loading', lambda: own.executemany('INSERT INTO bench_orders VALUES (?, ?, ?, ?, ?)', orders))
+    own.executemany('INSERT INTO bench_users VALUES (?, ?, ?)', users)
+
+    def middle(ask) -> float:
+        times = []
+        for _ in range(8):
+            start = time.perf_counter()
+            ask()
+            times.append((time.perf_counter() - start) * 1000)
+        return statistics.median(times[1:])
+
+    for name, text in QUESTIONS.items():
+        ours, theirs = middle(lambda: db.query(text)), middle(lambda: own.execute(text).fetchall())
+        print(f'{name:<24} geethdb {ours:8.1f} ms   SQLite {theirs:8.1f} ms', flush=True)
+    drop(db, 'bench_orders', 'bench_users')
+
+
 if __name__ == '__main__':
-    if len(sys.argv) not in (3, 4) or sys.argv[1] not in ('vectors', 'words', 'faiss'):
+    if len(sys.argv) not in (3, 4) or sys.argv[1] not in ('vectors', 'words', 'faiss', 'tables'):
         sys.exit(__doc__)
-    work = {'vectors': vectors, 'words': words, 'faiss': lambda file, _: vectors(file, None)}[sys.argv[1]]
+    work = {'vectors': vectors, 'words': words, 'tables': tables, 'faiss': lambda file, _: vectors(file, None)}[sys.argv[1]]
     work(sys.argv[2], sys.argv[3] if len(sys.argv) > 3 else 'geethdb-data')

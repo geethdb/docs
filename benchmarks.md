@@ -12,6 +12,7 @@ vector library [FAISS](https://github.com/facebookresearch/faiss) and the full t
 | **The 10 nearest of 1,000,000 vectors**, nothing missed | 7.8 ms, on all cores |
 | **The same with `APPROX`** | 1.5 ms, with 99.5% of them found |
 | **Records by key** for 16 programs | 98,000 to 145,000 per second, encrypted on the drive |
+| **Adding up 1,000,000 records** by city | 35 ms, on all cores. SQLite takes 366 ms on one |
 | **Adding records** for 16 programs | 2,600 to 2,800 per second, each one safe on the drive before the answer |
 
 FAISS with its graph index is still faster than `APPROX`: up to three times on the vectors above, and about as fast for
@@ -23,7 +24,7 @@ drive. [More about that](#vectors).
 | | |
 |---|---|
 | Computer | Intel Core i9-14900HX with 32 threads, 30 GB of usable memory, a built-in SSD, Windows 11 |
-| geethdb | commit `05b8035`, December 2026, as `geethdb serve --memory 4GB`, with an encrypted database |
+| geethdb | commit `05b8035`, and `568c672` for [whole tables](#whole-tables), December 2026, as `geethdb serve --memory 4GB`, with an encrypted database |
 | Compared with | FAISS 1.16.1, SQLite 3.38.4 |
 
 - **Middle** is the time that half of the searches need at most, one after the other. **99%** is the time that only one
@@ -151,6 +152,27 @@ What to take from this:
 | FAISS, making the cells | 7.7 s | 3.5 s | 3.8 s |
 | FAISS, making the graph | 30.9 s | 34.6 s | 13.9 s |
 
+## Whole tables
+
+Questions about 1,000,000 orders of 50,000 customers. The middle of three runs with seven tries each, one after the other:
+
+| | geethdb | Before | SQLite, one core |
+|---|---|---|---|
+| `count(*)` | 0.3 ms | 227 ms | 0.4 ms |
+| Sum of all orders above 500 | 22 ms | 1,180 ms | 51 ms |
+| Sum for each of 8 cities | 35 ms | 553 ms | 366 ms |
+| Sum for each of 50,000 customers, the best 5 | 237 ms | 1,397 ms | 352 ms |
+| The 5 largest orders | 28 ms | 13,730 ms | 48 ms |
+| `LIKE '%number 77777%'` | 61 ms | 741 ms | 67 ms |
+| Join with the customers, sum for each age | 115 ms | 1,401 ms | 443 ms |
+
+- **Before** is geethdb until December 28, 2026, when a query used one core and compared some numbers slowly.
+- SQLite runs inside of the program that asks, with everything in memory, and uses one core for a question. geethdb is asked
+  over the network and uses all of them if they are free. So with many questions at once, the lead gets smaller.
+- **Loading is slower:** 12 seconds for these records, against 1 for SQLite. geethdb gets them over the network and saves
+  each part encrypted before the next one comes.
+- Tables below about 1 MB are read by one thread, because that is quicker for them.
+
 ## Records
 
 A program in Rust asks the server for orders, 100,000 of them, for three seconds each time. The lowest and the highest
@@ -195,10 +217,11 @@ Then in another terminal:
 ```
 python benchmark.py words fiqa.zip trial
 python benchmark.py vectors sift-128-euclidean.hdf5 trial
+python benchmark.py tables 1000000 trial
 geethdb bench
 ```
 
-Each line takes one to three minutes. Take a database of its own for this, and let nothing else run meanwhile.
+`tables` needs only Python and `geethdb.py`. Each line takes one to three minutes. Take a database of its own for this, and let nothing else run meanwhile.
 
 ## What is not measured
 

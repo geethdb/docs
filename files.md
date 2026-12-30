@@ -20,7 +20,7 @@ geethdb --data new import E:\plain
 
 | Option | |
 |---|---|
-| `--only users,shop.orders` | only these collections |
+| `--only users,shop.orders` | only these collections. `shop.*` stands for the whole database `shop` |
 | `--format csv` | CSV for spreadsheets in place of JSON |
 
 **The files are not encrypted.** Whoever can read the folder can read your data, so put it in a safe place, or delete it

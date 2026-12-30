@@ -15,6 +15,7 @@ CREATE TEXT INDEX words ON docs (title, body);
 SEARCH docs FOR 'another member' LIMIT 5;
 SEARCH docs NEAR [1, 0, 0] WHERE lang = 'en';
 SEARCH docs FOR 'primary' NEAR [1, 0, 0] SHOW title, score;
+SEARCH docs NEAR RECORD 1;
 ```
 
 The same with documents:
@@ -23,6 +24,7 @@ The same with documents:
 db.docs.search({text: 'another member', limit: 5})
 db.docs.search({near: [1, 0, 0], filter: {lang: 'en'}})
 db.docs.search({text: 'primary', near: [1, 0, 0], show: {title: 1, score: 1}})
+db.docs.search({near: {record: 1}})
 ```
 
 ## How to write one
@@ -34,6 +36,7 @@ db.docs.search({text: 'primary', near: [1, 0, 0], show: {title: 1, score: 1}})
 | `EXACT`, after `FOR 'words'` | `exact: true` | only words that are written just like this |
 | `ON title WEIGHT 3, body` | `on: ['title', 'body']` or `on: {title: 3, body: 1}` | the fields to look in, and how much a word there counts; 1 if you say nothing |
 | `NEAR [0.1, 0.7] [ON embedding]` | `near`, `field` | finds the nearest [vectors](#vectors) |
+| `NEAR RECORD 1 [ON embedding]` | `near: {record: 1}`, `field` | finds [more like this record](#more-like-this-one) |
 | `ABOUT 'text' WITH meanings [ON embedding]` | `about`, `with`, `field` | finds what is [about the same](#by-meaning) |
 | `BY cosine` or `BY l2`, after `NEAR` or `ABOUT` | `measure` | how to measure distances; `cosine` if you say nothing |
 | `APPROX`, after `NEAR` or `ABOUT` | `approx: true` | quicker, but [can miss some](#exact-or-quick) |
@@ -124,6 +127,19 @@ back, and ask the same model for the vector of a question. Or geethdb learns fro
 ```sql
 SELECT id, cosine_distance(embedding, [1, 0, 0]) AS far FROM docs WHERE embedding IS NOT NULL ORDER BY far LIMIT 5;
 ```
+
+### More like this one
+
+Similar products, or articles for those who liked this one: name the record by its key instead of a vector.
+
+```sql
+SEARCH docs NEAR RECORD 1 LIMIT 5;
+SEARCH docs NEAR RECORD $key WHERE lang = 'en' APPROX;
+```
+
+geethdb takes the vector of that record and finds the nearest others. The record itself is not among them. If the key has
+several parts, write them in brackets: `NEAR RECORD ['shop', 5]`. The other parts of a search work as always. Without
+such a record, or if it has no vector, you get an error.
 
 ### Exact or quick
 

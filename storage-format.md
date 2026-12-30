@@ -278,7 +278,7 @@ neighbouring slots. Splitting a shard cuts its run in half.
 ## The catalog
 
 Shard 0, in the folder `meta`, holds these collections. Their records are ordinary ones. A collection without a
-database in its name belongs to `main`; `_apm` holds measurements of geethdb and of other programs.
+database in its name belongs to `main`; `_apm` holds measurements of geethdb and of other programs, and `_jobs` the jobs in the background.
 
 | Number | Key | Document |
 |---|---|---|

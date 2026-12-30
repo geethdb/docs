@@ -35,8 +35,9 @@ folder: `geethdb backups to E:\safe2`.
 
 Without a server, nothing runs every minute. `geethdb backups now` then saves what is new.
 
-geeth navigator shows the same on its overview, and warns if the latest round has failed. `geethdb serve` says so when
-it starts without any backups, or with backups on the drive of the database.
+geeth navigator has the page **Backups**: it switches them on and off, saves right away, shows the key and says how to
+bring something back. It has to be open on the computer of the server for that. Its overview warns if the latest round
+has failed. `geethdb serve` says so when it starts without any backups, or with backups on the drive of the database.
 
 If the backups have changes that the database does not have, there is a warning as well, also from `backups now`:
 somebody has put back an [older copy](encryption.md#an-older-copy-of-the-database) of the database, or its drive has
@@ -64,8 +65,9 @@ geethdb --data old restore E:\safe --at 2026-12-27T10:14:03.201337Z --key KEY
 geethdb load old --only orders
 ```
 
-`load` adds the collections with their indexes and records. It never replaces a record that is there. So if only some
-records were changed by mistake, compare first: `geethdb --data old query "SELECT ..."` asks the older database.
+`--only shop.*` takes the whole database `shop`. `load` adds the collections with their indexes and records. It never
+replaces a record that is there. So if only some records were changed by mistake, compare first: `geethdb --data old
+query "SELECT ..."` asks the older database.
 
 A moment can be written in three ways:
 

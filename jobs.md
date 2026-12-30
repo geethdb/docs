@@ -128,6 +128,39 @@ of them does. Without `KEY`, the rows need a field `_id`. A table with columns t
 
 There is no limit to how much a job can save, unlike `$out` and `INSERT … SELECT`.
 
+## In the background
+
+A long job does not need anybody who waits for it. Hand it to the server, and close your program or your computer:
+
+```
+geethdb jobs start 'FROM orders | REDUCE sum(total) AS spent BY user_id | SAVE TO spending KEY user_id'
+geethdb jobs
+geethdb jobs 3 --wait
+geethdb jobs cancel 3
+```
+
+The first line shows the number of the job. The second one lists all jobs, and the third one shows how far a job is until
+it ends. In cmd, use double quotes. The same works as a statement, from programs and on the query page of Navigator:
+
+```
+START JOB FROM orders | REDUCE sum(total) AS spent BY user_id | SAVE TO spending KEY user_id
+SHOW JOBS
+SHOW JOB 3
+CANCEL JOB 3
+```
+
+geeth navigator has the page **Jobs**, with a bar for each job that is running.
+
+- **It survives a failure.** If the server stops in the middle, the job begins again when the server is back, or on the
+  member that has taken over. The result only appears when it is complete, so nothing is there twice or in half.
+- After three crashes of the server with the same job, geethdb gives up on it and says so. If another server of a cluster
+  cannot be reached, it tries again a few seconds later.
+- The job has to end with `SAVE TO`, because nobody is there to read its rows.
+- Two jobs run at a time, in their order, and up to 1,000 can wait. The list keeps the latest 200 that have ended.
+- A job may do what the user who has started it may do, at the time when it runs. That user needs the right `manage` for
+  the collection that it saves to. Users see their own jobs, and admins see all of them.
+- This needs `geethdb serve`. Without a server, `geethdb query` runs a job while you wait.
+
 ## How a job runs
 
 `EXPLAIN` in front shows it without running anything:

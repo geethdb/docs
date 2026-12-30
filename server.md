@@ -319,6 +319,8 @@ as bytes and as text to test with.
 | `devices` | | `devices`, a list with `name`, `made`, and `until` for an invitation that nobody has used yet |
 | `devices` | `what`: `add` or `remove`; `name` | `kind`: `done`, `name`; for a new one also `link`, the invitation |
 | `backups` | `what`: `to`, `folder`, and if you like `keep_seconds`, `key` or `unencrypted`; or `what`: `off` | for all servers: `kind`: `done`, and the `key`. Only on the computer of the server |
+| `jobs` | `id`, if you want only one | `jobs`, a list with `id`, `state` (`waiting`, `running`, `done`, `failed` or `cancelled`), `text`, `who`, `into`, `asked`, `began`, `ended`, `tries`, `result` or `trouble`. While it runs, also `stage` of `stages`, the `part` of that stage (from 0 to 1) that is done, and `saved` records |
+| `jobs` | `what`: `start`, `text`, `params`, `database`; or `cancel`, `id` | `id` and its `state` |
 | `load` | `collection` with `shard_parts`, `note` and `indexes`, or `collection` with `records`, a list of `{key: [...], doc: {...}}` | `added`, `same` and `other`: how many records were new, there already, or there with other content; `example`, a key of the last kind |
 | `export` | | `collections`, those that you may read, each as `load` takes it, and with `kind` and `records` |
 | `export` | `collection`, `format` (`json` or `csv`), `after`, `columns` for CSV if there is no table | `text`, `records`, and `next` if there are more: send it as `after` |

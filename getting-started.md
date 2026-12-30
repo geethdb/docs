@@ -99,6 +99,9 @@ This shows an address. Open it in a browser to look through the records, change 
 While it runs, your programs can use the database, too, and so can all other `geethdb` commands.
 `geethdb stop` ends it.
 
+**First steps** on the overview are there as long as the database is new: make the user root, who can do everything, and
+switch the backups on. Your browser offers to save the password.
+
 **Appearance** at the top changes how Navigator looks: light or dark, colors, themes, icons and typefaces. Your browser
 remembers it.
 

@@ -24,7 +24,9 @@ geethdb://TOKEN@HOST:8401/FINGERPRINT
 It goes into programs, into `geethdb --server` and into the sign-in page of geeth navigator. **Copy it at once and send
 it like a password.** The database only keeps a hash of the token, so nobody can show it again.
 
-In Navigator, admins do all of this under Users. A user can have both, a password and tokens.
+In Navigator, admins do all of this under Users. When a database is new, its overview shows **First steps**: there you
+make the user [root](#root-and-the-admins) with a password, which your browser can save. A user can have both, a
+password and tokens.
 
 ## Sign in with a password
 
