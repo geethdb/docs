@@ -61,4 +61,5 @@ real computers yet, and no expert from outside has checked its security. **Do no
 important in it.** [`geethdb export`](files.md) writes one that you can read without geethdb. Each guide ends with the
 limits of its part.
 
-Copyright 2026 Geeth LLC. All rights reserved.
+Copyright 2026 Geeth LLC. All rights reserved. MongoDB, Hadoop, Spark, SQLite and other names in these guides are trademarks
+of their owners, who have nothing to do with geethdb. [NOTICE.txt](NOTICE.txt) says more.

@@ -4,3 +4,10 @@ Copyright 2026 Geeth LLC. All rights reserved.
 These guides are the proprietary property of Geeth LLC. Everybody may read them and use the commands and examples in them
 to work with geethdb.
 Beyond that, no part of them may be copied, changed or passed on without written permission from Geeth LLC.
+
+Names of others
+MongoDB is a trademark of MongoDB, Inc. Apache Hadoop, Apache Spark, Hadoop and Spark are trademarks of the Apache Software
+Foundation. SQLite is a trademark of Hipp, Wyrick & Company, Inc. Windows belongs to Microsoft, macOS to Apple, Linux to
+Linus Torvalds, and GitHub to GitHub, Inc. These and all other names of products and companies belong to their owners. They
+are only used to say what geethdb works with, what it can read, and what it was compared with. geethdb is not made, checked
+or recommended by any of them.
