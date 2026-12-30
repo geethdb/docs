@@ -13,6 +13,7 @@ vector library [FAISS](https://github.com/facebookresearch/faiss) and the full t
 | **The same with `APPROX`** | 1.5 ms, with 99.5% of them found |
 | **Records by key** for 16 programs | 98,000 to 145,000 per second, encrypted on the drive |
 | **Adding up 1,000,000 records** by city | 35 ms, on all cores. SQLite takes 366 ms on one |
+| **Importing a file** with 1,000,000 records | 2.6 s, encrypted and safe on the drive |
 | **Adding records** for 16 programs | 2,600 to 2,800 per second, each one safe on the drive before the answer |
 
 FAISS with its graph index is still faster than `APPROX`: up to three times on the vectors above, and about as fast for
@@ -169,9 +170,24 @@ Questions about 1,000,000 orders of 50,000 customers. The middle of three runs w
 - **Before** is geethdb until December 28, 2026, when a query used one core and compared some numbers slowly.
 - SQLite runs inside of the program that asks, with everything in memory, and uses one core for a question. geethdb is asked
   over the network and uses all of them if they are free. So with many questions at once, the lead gets smaller.
-- **Loading is slower:** 12 seconds for these records, against 1 for SQLite. geethdb gets them over the network and saves
-  each part encrypted before the next one comes.
+- **Loading is slower:** 12 seconds for these records from a program in Python, against 1 for SQLite. geethdb gets them
+  over the network and saves each part encrypted before the next one comes. [A file](#files) is much quicker.
 - Tables below about 1 MB are read by one thread, because that is quicker for them.
+
+## Files
+
+`geethdb import` with a CSV file of 1,000,000 orders (60 MB) into a table with a key, encrypted, on December 30, 2026. The
+middle of three runs, or of two without a server:
+
+| | Now | Before |
+|---|---|---|
+| Through a server | 2.6 s | 6.1 s |
+| Without a server | 3.2 s | 7.7 s |
+| Into a cluster of three groups, all on this computer | 8.5 s | 24.4 s |
+
+- SQLite takes 1.3 s for the same file, read by Python, with everything in memory and nothing on the drive.
+- **Before** is geethdb until December 29, 2026. Now it saves more records at once and reads the next ones meanwhile.
+- The figures for the cluster, and those before without a server, are of one run.
 
 ## Records
 

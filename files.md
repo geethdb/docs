@@ -50,6 +50,9 @@ without a key would come twice.
 
 If something is wrong with the file, the command names the line. Everything before that is saved.
 
+**To look into a file without importing it,** let a [job](jobs.md#files) read it:
+`geethdb query "FROM FILES 'list.csv' | REDUCE count(*) AS n BY city"`.
+
 ## In geeth navigator
 
 A collection has the buttons **Export…** and **Import…** above its records. They do the same with one file, also on
@@ -94,5 +97,5 @@ If a spreadsheet shows strange letters, tell it that the file is in UTF-8 when y
 - One record can have 60 MB in the file, or 128 MB if no server runs. That only matters for records of many megabytes
   that are full of control characters. CSV can have 1000 different fields if there are no columns.
 - Importing a folder is for admins, because it makes tables and indexes. Its files can be imported one by one by others.
-- The [journal](users.md) says who has imported something and into which collection, with one line for about every
-  megabyte of the file, and never what was in it.
+- The [journal](users.md) says who has imported something and into which collection, with one line for every
+  piece of the file (1 to 8 MB), and never what was in it.

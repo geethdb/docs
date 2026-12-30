@@ -12,6 +12,8 @@ sent to it, so they work as before. `geethdb stop` ends it.
 
 `--port` and `--navigator-port` change the ports, and 0 picks a free one.
 
+`--files FOLDER` lets [jobs](jobs.md#files) of admins read the files in this folder. Without it, the server reads none.
+
 ## Who can use it
 
 Without more words, the server only answers programs on the same computer.

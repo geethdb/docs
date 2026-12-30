@@ -2,7 +2,8 @@
 
 A job reads whole tables or collections and works in steps, like Hadoop and Spark do. It uses all processor cores,
 and what does not fit in memory goes to files for a while, so it can sort, group and join more than there is
-memory. In a [cluster](cluster.md), every group does the first part of the work on its own data.
+memory. In a [cluster](cluster.md), all groups share the work. A job can also read [files](#files) without importing
+them.
 
 For a few records, use [SQL or document queries](queries.md): a job never uses an index.
 
@@ -23,6 +24,7 @@ A job begins with `FROM`. Each `|` hands the rows of one step to the next one. T
 | Step | What it does |
 |---|---|
 | `FROM table [AS name]` | reads every row; without a name, `row` is the whole row |
+| `FROM FILES 'logs/*.csv' [AS name]` | reads every record of these [files](#files) |
 | `WHERE condition` | keeps the rows for which it is true |
 | `MAP a, b * 2 AS c` | makes a new row from each one; `MAP *, …` keeps the fields that are there |
 | `SET a = b * 2` | changes or adds fields |
@@ -53,6 +55,34 @@ FROM articles
 | SORT BY times DESC, word
 | LIMIT 20
 ```
+
+## Files
+
+A job can work on files that are not in the database, so you can look into them first and keep only what you need:
+
+```
+geethdb query "FROM FILES 'logs/2026-*.csv' | WHERE status >= 500 | REDUCE count(*) AS n BY path | SORT BY n DESC"
+geethdb query "FROM FILES 'orders.jsonl' | REDUCE sum(total) AS spent BY user_id | SAVE TO spending KEY user_id"
+```
+
+- In the last part of the path, `*` stands for any letters and `?` for one. The name of a folder stands for all files in
+  it, but not for those in further folders. Files are read in the order of their names.
+- Files end with `.csv` or `.tsv`, with `.json`, or with `.jsonl` or `.ndjson` for one record on each line. They are read
+  as by [`geethdb import`](files.md), but nothing in them is stored. Values in a CSV file are what they look like: `42` is a
+  number.
+- `UNION FILES '…'` and `JOIN FILES '…' AS name ON …` work, too. So files and tables can come together in one job.
+- If a record is wrong, the job ends and names the file and the line. Nothing is saved then.
+- Compressed files, such as `.gz`, have to be unpacked first. One record can have 128 MB.
+
+**A server reads no files unless its owner allows it,** and then only those in one folder and only for admins:
+
+```
+geethdb serve --files D:\incoming
+```
+
+The paths in jobs then begin in that folder, as in `FROM FILES 'logs/*.csv'`. No path and no link leads out of it. In a
+replica set or a cluster, each server has its own folder, and a job reads the files of the server that was asked. If you
+want jobs to go on with files after another member has taken over, give all of them the same ones.
 
 ## Graphs
 
@@ -173,6 +203,10 @@ Each stage reads in parallel and spreads its rows over 64 parts by their keys. T
 the other in each thread. The result does not depend on how many threads there are, not even the last digit of a
 float.
 
+In a cluster, each group reads its own records and sends every row straight to the group that works on its key. So
+grouping and joining gets faster with every group, and no server has to hold everything. All groups need the same version
+of geethdb for that.
+
 A job may use a quarter of the memory limit, 256 MB unless `--memory` says otherwise. What is more goes to files in the
 folder `work` of the database, which are removed afterwards.
 
@@ -182,5 +216,6 @@ folder `work` of the database, which are removed afterwards.
   that is enough for 64 and 32 million nodes. `PAGERANK` has no such limit, and neither has the number of links.
 - All matches of one key in a join have to fit in the memory of one thread.
 - The rows that a job shows have to fit in its memory. `SAVE TO` has no such limit.
-- In a cluster, sorting, grouping and joining happen on the server that was asked.
+- In a cluster, all groups group and join together. Putting the result in its order, `KMEANS`, `MEANINGS` and the work on
+  graphs happen on the server that was asked, and so does everything in a job that reads files.
 - Jobs cannot be part of a transaction.

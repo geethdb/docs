@@ -99,6 +99,7 @@ Records are spread by their keys. A query is fast if it only needs one group, or
 work by themselves:
 
 - One record by its key asks only the group that has it.
+- [Jobs](jobs.md) group and join in all groups together. Each row goes straight to the group that works on its key.
 - Filters, indexes, `count`, `sum`, `GROUP BY` and `LIMIT` run in all groups at the same time, and only the results
   are sent.
 - Joins fetch the records they need from other groups. If the records of an order should stay together, use
